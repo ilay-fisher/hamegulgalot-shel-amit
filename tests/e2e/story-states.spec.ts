@@ -180,3 +180,28 @@ test('leaves no empty band over a quarter of the stage in the text column', asyn
     }
   }
 });
+
+test('never crops the process picture to a strip: it is usable or the layout is still', async ({
+  page,
+}) => {
+  await open(page);
+  for (const [width, height, live] of [
+    [639, 560, false],
+    [600, 620, false],
+    [768, 600, false],
+    [390, 844, true],
+    [320, 640, true],
+    [1280, 650, true],
+    [900, 560, true],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const size = `${width}x${height}`;
+    const section = page.locator('#process');
+    if (live) await expect(section, size).toHaveAttribute('data-step', /./);
+    else await expect(section, size).not.toHaveAttribute('data-step');
+    await scrollProcess(page, 0.05);
+    const box = (await page.locator('#process .process__media').boundingBox())!;
+    expect(box.height, size).toBeGreaterThanOrEqual(220);
+    expect(box.width / box.height, size).toBeCloseTo(0.8, 1);
+  }
+});
