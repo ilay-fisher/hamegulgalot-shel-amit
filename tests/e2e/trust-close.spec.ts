@@ -242,6 +242,30 @@ test('groups the trust lead with its list and sizes the close to its content', a
   }
 });
 
+test('centres Trust and Boxes in a landscape screen instead of leaving a band below', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const [width, height] of [
+    [1440, 900],
+    [1920, 960],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await walk(page);
+    const drift = await page.evaluate(() =>
+      ['trust', 'boxes'].map((id) => {
+        const section = document.getElementById(id)!.getBoundingClientRect();
+        const wrap = document.querySelector(`#${id} .wrap`)!.getBoundingClientRect();
+        const header = document.querySelector('header')!.getBoundingClientRect().height;
+        // Free space between the header and the content, against the free space under it.
+        return Math.abs(wrap.top - section.top - header - (section.bottom - wrap.bottom));
+      }),
+    );
+    for (const d of drift) expect(d, `${width}x${height}`).toBeLessThanOrEqual(32);
+  }
+});
+
 test('sets the closing heading on the h1 scale and one lead size across sections', async ({
   page,
 }) => {
