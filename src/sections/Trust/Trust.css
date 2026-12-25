@@ -3,7 +3,13 @@
    least one screen. The ground and its colours come from .ground-inverse. */
 main > section#trust { height: auto; min-height: 0; }
 @media (min-width: 900px) and (orientation: landscape) {
-  main > section#trust { min-height: 100vh; min-height: 100svh; }
+  main > section#trust {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100svh;
+  }
 }
 #trust .trust {
   display: grid;

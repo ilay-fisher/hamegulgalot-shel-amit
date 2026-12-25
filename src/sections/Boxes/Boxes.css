@@ -4,7 +4,13 @@
    least one screen. */
 main > section#boxes { height: auto; min-height: 0; }
 @media (min-width: 900px) and (orientation: landscape) {
-  main > section#boxes { min-height: 100vh; min-height: 100svh; }
+  main > section#boxes {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100svh;
+  }
 }
 #boxes .boxes {
   display: grid;
