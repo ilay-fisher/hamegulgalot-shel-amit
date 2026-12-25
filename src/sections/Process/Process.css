@@ -48,28 +48,20 @@ main > #process.section.is-live > .wrap {
 }
 #process.is-live .process__stage { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 #process.is-live .process__media { height: 100%; }
-/* the rules sit on the picture's top line and the step on its bottom line, so the column is framed */
-#process.is-live .process__words { justify-content: space-between; }
-#process.is-live .process__steps h3 { font-size: clamp(var(--t-h3), 3vw, var(--t-h2)); }
+/* rules and steps are one block, centred against the picture */
+#process.is-live .process__words { justify-content: center; }
+#process.is-live .process__steps h3 { font-size: clamp(var(--t-h3), 2.6vw, var(--t-h2)); }
 /* three rules that fill with the scroll, from the inline start */
 #process .process__rules { display: flex; gap: var(--s-2); }
 #process .process__rule { flex: 1; height: 3px; overflow: hidden; background: var(--line-strong); border-radius: 2px; }
 #process .process__rule-fill { display: block; height: 100%; background: var(--p-accent); transform-origin: left; }
 [dir='rtl'] #process .process__rule-fill { transform-origin: right; }
-/* the steps share one cell, so the box is as tall as the longest and never jumps */
-#process.is-live .process__steps { gap: 0; }
-#process.is-live .process__steps li {
-  grid-area: 1 / 1;
-  align-content: start;
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity var(--dur-fast) var(--ease-out), transform var(--spring-soft-dur) var(--spring-soft);
-}
-#process.is-live .process__steps li[data-active='true'] {
-  opacity: 1;
-  transform: none;
-  transition: opacity var(--dur-slow) var(--ease-out) var(--dur-fast), transform var(--spring-soft-dur) var(--spring-soft) var(--dur-fast);
-}
+/* Beside the picture all three steps stay on the page: the one in hand in full ink, the others muted.
+   The column is filled and nothing moves position when the step changes. */
+#process.is-live .process__steps { gap: clamp(var(--s-4), 4vh, var(--s-7)); }
+#process.is-live .process__steps li { color: var(--muted); }
+#process.is-live .process__steps li :is(h3, p) { color: inherit; }
+#process.is-live .process__steps li[data-active='true'] { color: var(--ink); }
 
 /* the fixed two-row header is as tall as the kit's top padding, so the heading gets air of its own */
 @media (max-width: 900px) {
@@ -88,6 +80,20 @@ main > #process.section.is-live > .wrap {
   #process .process__words,
   #process.is-live .process__words { justify-content: flex-start; gap: var(--s-4); }
   #process.is-live .process__steps h3 { font-size: var(--t-h3); }
+  /* under the picture there is room for one: the steps share one cell and take turns */
+  #process.is-live .process__steps { gap: 0; }
+  #process.is-live .process__steps li {
+    grid-area: 1 / 1;
+    align-content: start;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--spring-soft-dur) var(--spring-soft);
+  }
+  #process.is-live .process__steps li[data-active='true'] {
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--dur-slow) var(--ease-out) var(--dur-fast), transform var(--spring-soft-dur) var(--spring-soft) var(--dur-fast);
+  }
   #process.is-live .process__stage { grid-template-rows: minmax(0, 1fr) auto; }
   /* the box keeps the pictures' own 4:5, so no step's subject is cut off */
   #process.is-live .process__media { width: auto; height: 100%; max-width: 100%; }
