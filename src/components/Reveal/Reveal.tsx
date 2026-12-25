@@ -31,27 +31,44 @@ const log = createLogger('reveal');
 const SPRING = springEase(SPRING_SOFT);
 const SETTLE = settleTime(SPRING_SOFT);
 
-let watching = false;
+/** The one observer shared by all reveals, and how many reveals are using it. */
+let stopWatching: (() => void) | null = null;
+let watchers = 0;
 
 /**
  * Re-measures every reveal trigger whenever the page height changes (late fonts, images, canvases, counters). ScrollTrigger
  * only measures on creation, on `load` and on window resize, so a layout shift after that left a trigger further down
  * than where its element really sits and the reveal never played (seen on CI: a lone bench-label stuck at opacity 0
- * until a resize). One shared observer, debounced, started by the first reveal.
+ * until a resize). One shared observer, debounced, started by the first reveal and disconnected
+ * with the last one.
  */
-function watchLayout() {
-  if (watching || typeof ResizeObserver === 'undefined') return;
-  watching = true;
-  let timer = 0;
-  /** A refresh re-seats the scroll position, so it never runs while a scroll (smooth scroller, anchor jump) is in flight. */
-  const refresh = () => {
-    if (ScrollTrigger.isScrolling()) timer = window.setTimeout(refresh, 150);
-    else ScrollTrigger.refresh();
+function watchLayout(): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {};
+  watchers += 1;
+  if (!stopWatching) {
+    let timer = 0;
+    /** A refresh re-seats the scroll position, so it never runs while a scroll (smooth scroller, anchor jump) is in flight. */
+    const refresh = () => {
+      if (ScrollTrigger.isScrolling()) timer = window.setTimeout(refresh, 150);
+      else ScrollTrigger.refresh();
+    };
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, 150);
+    });
+    observer.observe(document.body);
+    stopWatching = () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }
+  /** Releases this reveal's share; the last one out disconnects. */
+  return () => {
+    watchers -= 1;
+    if (watchers > 0) return;
+    stopWatching?.();
+    stopWatching = null;
   };
-  new ResizeObserver(() => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(refresh, 150);
-  }).observe(document.body);
 }
 
 /**
@@ -77,7 +94,7 @@ export function Reveal({
         el.dataset.revealReady = 'true';
         return;
       }
-      watchLayout();
+      const unwatch = watchLayout();
       const scrollTrigger = { trigger: el, start: 'top 88%', once: true };
 
       /**
@@ -115,6 +132,7 @@ export function Reveal({
         return () => {
           cancelled = true;
           split?.revert();
+          unwatch();
         };
       }
 
@@ -128,8 +146,10 @@ export function Reveal({
         rise(el, { y: 40 });
       }
       el.dataset.revealReady = 'true';
+      return unwatch;
     },
-    { scope: ref, dependencies: [reduced, variant] },
+    // revertOnUpdate: a switch to reduced motion must undo the hidden start state, not keep it.
+    { scope: ref, dependencies: [reduced, variant], revertOnUpdate: true },
   );
 
   return (

@@ -40,6 +40,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     root.classList.toggle('reduce-motion', reduced);
     let lenis: Lenis | null = null;
     let tick: ((t: number) => void) | null = null;
+    let unsubscribe: (() => void) | undefined;
     if (reduced) log.info('reduced motion: smooth scroll disabled');
     else {
       lenis = new Lenis({ autoRaf: false, anchors: false, lerp: 0.1, prevent: isInnerScrollTarget });
@@ -47,7 +48,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       tick = (timeSec: number) => l.raf(timeSec * 1000);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
-      l.on('scroll', ScrollTrigger.update);
+      unsubscribe = l.on('scroll', ScrollTrigger.update);
       log.info('smooth scroll started');
     }
 
@@ -132,7 +133,12 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       stopTracking();
       document.removeEventListener('click', onClick);
       inputs.forEach((n) => window.removeEventListener(n, cancel));
-      if (tick) gsap.ticker.remove(tick);
+      if (tick) {
+        gsap.ticker.remove(tick);
+        // lagSmoothing is global to GSAP: hand it back with its default values.
+        gsap.ticker.lagSmoothing(500, 33);
+      }
+      unsubscribe?.();
       lenis?.destroy();
     };
   }, [reduced]);
