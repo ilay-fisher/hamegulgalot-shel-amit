@@ -5,8 +5,8 @@
  * - photo-chapters: a sticky stage (CSS, no ScrollTrigger pin), one chapter in hand at a time, and a
  *   frame that moves with the scroll. Here ScrollTrigger scrubs the video's framing and three progress
  *   rules, and picks the active step.
- * - picture-develops (film look): the frame comes up from a faint grey print once, then starts playing,
- *   so the two never move at the same time.
+ * - picture-develops (film look): the step 1 still comes up from a faint grey print once; the clip
+ *   waits for it, so the two never move at the same time.
  */
 import { useGSAP } from '@gsap/react';
 import { useState, type RefObject } from 'react';
@@ -27,7 +27,7 @@ const DEVELOPED = 'grayscale(0) contrast(1) brightness(1)';
 export interface ProcessMoment {
   /** Active step, 0-based. */
   step: number;
-  /** The stage is on screen and developed, so the video may play. */
+  /** The stage is on screen and developed, so the clip may play. */
   playing: boolean;
 }
 
@@ -46,7 +46,7 @@ export function useProcessMoment(
       const section = root.current;
       if (!section || !live) return;
       const q = gsap.utils.selector(section);
-      const film = q('.process__film')[0];
+      const film = q('.process__still')[0];
       const framing = q('.process__framing')[0];
       if (!film || !framing) return;
 

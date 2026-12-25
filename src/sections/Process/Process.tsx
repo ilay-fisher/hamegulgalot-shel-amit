@@ -1,10 +1,12 @@
 /**
- * How a roll is made (R7 §2): the cream-spreading video and three steps. With motion the stage holds
- * on screen over three screens of scroll and the steps take turns beside the video (see
- * useProcessMoment). Under reduced motion, or on a screen too short for the stage, it is a still
- * layout: the poster and all three steps.
+ * How a roll is made (R7 §2, D22): three steps, each with a picture of what its text says. Step 1 is
+ * the clip's first frame held still, step 2 plays the clip once, step 3 is a photo of the sliced log.
+ * With motion the stage holds on screen over three screens of scroll (see useProcessMoment). Under
+ * reduced motion, or on a screen too short for the stage, it is a still layout: the first frame and
+ * all three steps.
  */
 import { useRef, useState } from 'react';
+import { Photo } from '../../components/Photo/Photo';
 import { Reveal } from '../../components/Reveal/Reveal';
 import { copy } from '../../content/copy';
 import { media, publicUrl } from '../../content/media';
@@ -31,9 +33,10 @@ export function Process() {
   useSegmentPlayback(video, playing && !failed && step === 1);
 
   const poster = publicUrl(clip.poster!);
-  const still = (
-    <img src={poster} alt="" width={clip.width} height={clip.height} loading="lazy" />
-  );
+  const hasClip = live && !failed;
+  // The stage's text alternative follows the picture in hand. A failed clip leaves the still showing.
+  const alts = [copy.alts.processStill, failed ? copy.alts.processStill : clip.alt, copy.alts.processSlice];
+  const alt = alts[live ? step : 0]!;
 
   return (
     <section
@@ -67,11 +70,20 @@ export function Process() {
               ))}
             </ol>
           </div>
-          <div className="process__media" role="img" aria-label={clip.alt}>
+          <div className="process__media" role="img" aria-label={alt}>
             <div className="process__film">
               <div className="process__framing">
-                {live && !failed ? (
+                <img
+                  className="process__layer process__still"
+                  src={poster}
+                  alt=""
+                  width={clip.width}
+                  height={clip.height}
+                  loading="lazy"
+                />
+                {hasClip && (
                   <video
+                    className="process__layer process__clip"
                     ref={video}
                     muted
                     playsInline
@@ -99,8 +111,11 @@ export function Process() {
                       />
                     ))}
                   </video>
-                ) : (
-                  still
+                )}
+                {live && (
+                  <div className="process__layer process__slice">
+                    <Photo id="process-slice" sizes="(max-width: 900px) 92vw, 540px" />
+                  </div>
                 )}
               </div>
             </div>

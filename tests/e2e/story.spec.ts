@@ -67,29 +67,26 @@ test('makes each step the active one as the page scrolls through the section', a
   }
 });
 
-test('plays a muted inline video that advances with the steps, then rests', async ({ page }) => {
+test('plays a muted inline video only on step 2, once', async ({ page }) => {
   await open(page);
   await expect(video(page)).toHaveAttribute('playsinline', '');
   await expect(video(page)).toHaveAttribute('poster', /process-poster\.jpg$/);
   expect(await video(page).evaluate((v: HTMLVideoElement) => v.muted && !v.loop && !v.autoplay)).toBe(
     true,
   );
-  const time = () => video(page).evaluate((v: HTMLVideoElement) => v.currentTime);
-  const paused = () => video(page).evaluate((v: HTMLVideoElement) => v.paused);
-  await scrollProcess(page, 0.05);
-  await expect.poll(time).toBeGreaterThan(1.4);
-  await expect.poll(paused).toBe(true);
-  expect(await time()).toBeLessThan(2.3);
-  await scrollProcess(page, 0.95);
-  await expect.poll(time).toBeGreaterThan(5);
-  await expect.poll(paused).toBe(true);
+  await scrollProcess(page, 0.5);
+  await expect
+    .poll(() => video(page).evaluate((v: HTMLVideoElement) => v.ended && v.paused), {
+      timeout: 12_000,
+    })
+    .toBe(true);
 });
 
 test('under reduced motion shows the poster and all steps, and plays nothing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   await expect(video(page)).toHaveCount(0);
-  const poster = page.getByRole('img', { name: copy.alts.process });
+  const poster = page.getByRole('img', { name: copy.alts.processStill });
   await poster.scrollIntoViewIfNeeded();
   await expect(poster).toBeVisible();
   for (const step of copy.process.steps) {
