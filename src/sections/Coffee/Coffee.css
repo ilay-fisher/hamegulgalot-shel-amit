@@ -1,2 +1,49 @@
-/* Next to coffee: stub layout, WS2 replaces it. */
-#coffee > .wrap > p { margin-top: var(--s-4); }
+/*
+ * Next to coffee: words low at the inline start, the photograph large at the inline end. One quiet
+ * touch: the photograph zooms inside its frame under a fine pointer.
+ */
+main > #coffee.section > .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--s-7);
+}
+#coffee .coffee__words { align-self: end; display: grid; gap: var(--s-4); }
+#coffee .coffee__picture { min-height: 0; height: 100%; }
+#coffee .coffee__frame { height: 100%; overflow: hidden; border-radius: var(--r-lg); background: var(--p-surface); }
+#coffee picture { display: contents; }
+#coffee img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+  transition: transform var(--spring-soft-dur) var(--spring-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  #coffee .coffee__frame:hover img { transform: scale(1.03); }
+}
+/* the box is wider than one screen's height between these widths: let the picture set the height */
+@media (min-width: 640px) and (max-width: 1279px) {
+  main > #coffee.section > .wrap { grid-template-rows: none; }
+  #coffee .coffee__frame { height: auto; aspect-ratio: 4 / 5; }
+}
+/* upright phones and tablets stack: words first, then the picture across the column */
+@media (max-width: 639px), (max-width: 900px) and (orientation: portrait) {
+  main > #coffee.section > .wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: start; gap: var(--s-6); height: auto; }
+  #coffee .coffee__picture { height: auto; }
+  #coffee .coffee__frame { height: auto; aspect-ratio: 4 / 5; }
+}
+@media (min-width: 640px) and (max-width: 900px) and (orientation: portrait) {
+  #coffee .coffee__frame { aspect-ratio: auto; height: 58svh; }
+  /* the wider box keeps the cup's rim */
+  #coffee img { object-position: 50% 35%; }
+}
+/* the fixed two-row header is as tall as the kit's top padding, so the heading gets air of its own */
+@media (max-width: 900px) {
+  main > #coffee.section { padding-block-start: calc(var(--nav) + var(--s-5)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #coffee img,
+  #coffee .coffee__frame:hover img { transition: none; transform: none; }
+}
+html.reduce-motion #coffee .coffee__frame:hover img { transform: none; }

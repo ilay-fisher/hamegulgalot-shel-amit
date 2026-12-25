@@ -1,2 +1,86 @@
-/* How a roll is made: stub layout, WS2 replaces it. */
-#process .steps { display: grid; gap: var(--s-5); margin-top: var(--s-6); }
+/*
+ * How a roll is made. Still layout first (reduced motion, short screens): steps at the inline start,
+ * the picture at the inline end, the section as tall as its content. `.is-live` turns it into a sticky
+ * stage over three screens of scroll (the frame of the kit's photo-chapters moment).
+ */
+main > #process.section { height: auto; min-height: 100vh; min-height: 100svh; }
+main > #process.section > .wrap { display: flex; flex-direction: column; gap: var(--s-6); height: auto; }
+
+#process .process__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'words media';
+  gap: var(--s-7);
+}
+#process .process__words { grid-area: words; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-6); }
+#process .process__steps { display: grid; gap: var(--s-6); }
+#process .process__steps li { display: grid; gap: var(--s-3); }
+#process .process__steps h3 { font-size: var(--t-h3); }
+#process .process__steps p { max-width: 32ch; font-size: clamp(var(--t-lead), 1.6vw, 24px); }
+#process .process__media {
+  grid-area: media;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--p-surface);
+  aspect-ratio: 4 / 5;
+  height: min(70vh, 640px);
+}
+#process :is(.process__film, .process__framing) { width: 100%; height: 100%; }
+#process .process__media :is(video, img) { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------------------------------------------------------------- the live stage */
+main > #process.section.is-live { height: 300vh; height: 300svh; min-height: 0; padding: 0; display: block; }
+main > #process.section.is-live > .wrap {
+  position: sticky;
+  inset-block-start: 0;
+  height: 100vh;
+  height: 100svh;
+  padding-block: calc(var(--nav) + var(--s-5)) calc(var(--bar) + var(--s-6));
+}
+#process.is-live .process__stage { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+#process.is-live .process__media { height: 100%; }
+/* the rules sit on the picture's top line and the step on its bottom line, so the column is framed */
+#process.is-live .process__words { justify-content: space-between; }
+#process.is-live .process__steps h3 { font-size: clamp(var(--t-h3), 3vw, var(--t-h2)); }
+/* three rules that fill with the scroll, from the inline start */
+#process .process__rules { display: flex; gap: var(--s-2); }
+#process .process__rule { flex: 1; height: 3px; overflow: hidden; background: var(--line-strong); border-radius: 2px; }
+#process .process__rule-fill { display: block; height: 100%; background: var(--p-accent); transform-origin: left; }
+[dir='rtl'] #process .process__rule-fill { transform-origin: right; }
+/* the steps share one cell, so the box is as tall as the longest and never jumps */
+#process.is-live .process__steps { gap: 0; }
+#process.is-live .process__steps li {
+  grid-area: 1 / 1;
+  align-content: start;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--spring-soft-dur) var(--spring-soft);
+}
+#process.is-live .process__steps li[data-active='true'] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-slow) var(--ease-out) var(--dur-fast), transform var(--spring-soft-dur) var(--spring-soft) var(--dur-fast);
+}
+
+/* the fixed two-row header is as tall as the kit's top padding, so the heading gets air of its own */
+@media (max-width: 900px) {
+  main > #process.section:not(.is-live) { padding-block-start: calc(var(--nav) + var(--s-5)); }
+}
+
+/* ---------------------------------------------------------------- upright phones and tablets: picture on
+   top. A landscape screen keeps the two columns, so the portrait video is never stretched wide. */
+@media (max-width: 639px), (max-width: 900px) and (orientation: portrait) {
+  #process .process__stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'media' 'words';
+    gap: var(--s-5);
+  }
+  #process .process__media { aspect-ratio: 4 / 5; height: auto; width: 100%; max-width: 520px; justify-self: center; }
+  #process .process__words,
+  #process.is-live .process__words { justify-content: flex-start; gap: var(--s-4); }
+  #process.is-live .process__steps h3 { font-size: var(--t-h3); }
+  #process.is-live .process__stage { grid-template-rows: minmax(0, 1fr) auto; }
+  #process.is-live .process__media { aspect-ratio: auto; height: 100%; max-width: none; }
+  main > #process.section.is-live > .wrap { gap: var(--s-4); padding-block: calc(var(--nav) + var(--s-3)) calc(var(--bar) + var(--s-3)); }
+}
