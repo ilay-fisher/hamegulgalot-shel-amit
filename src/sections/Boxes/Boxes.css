@@ -11,6 +11,8 @@ main > section#boxes { height: auto; min-height: 0; }
     min-height: 100vh;
     min-height: 100svh;
   }
+  /* The kit stretches the wrap below 1280px; it must keep its content height to be centred. */
+  main > section#boxes > .wrap { flex: none; }
 }
 #boxes .boxes {
   display: grid;
