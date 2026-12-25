@@ -65,6 +65,8 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 ## Image alt texts
 - hero still: `פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר`
 - process video: `קרם קינדר נמרח על עלה של בצק שוקולד`
+- process step 1 still (first frame of the clip): `עלה דק של בצק שוקולד כהה`
+- process step 3 photo (sliced log, D22; not yet through native review): `גליל מגולגלות פרוס על קרש חיתוך`
 - coffee: `שתי מגולגלות על צלחת ליד כוס קפה`
 - boxes: `מגולגלות ארוזות בקופסאות שקופות`
 - single box (top-down shots): `מגולגלות מסודרות בקופסה שקופה`
