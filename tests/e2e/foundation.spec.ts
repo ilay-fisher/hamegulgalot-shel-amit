@@ -117,6 +117,8 @@ test('reaches the skip link first and it moves focus to main', async ({ page }) 
   await expect(page.locator('.skip-link')).toBeInViewport();
   await page.keyboard.press('Enter');
   await expect(page.locator('main#top')).toBeFocused();
+  // Keyboard users see where focus landed.
+  await expect(page.locator('main#top')).not.toHaveCSS('outline-style', 'none');
 });
 
 test('logs cta_click with its placement', async ({ page, context }) => {
