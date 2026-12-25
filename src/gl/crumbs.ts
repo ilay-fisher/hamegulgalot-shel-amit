@@ -34,14 +34,15 @@ export function layoutCrumbs(count: number, seed = 41): Crumb[] {
   const random = rng(seed);
   return Array.from({ length: count }, (_, i) => {
     const behind = i % 6 === 5;
-    const big = i % 13 === 0;
+    const cream = i % 9 === 4;
+    const big = !cream && i % 13 === 0;
     return {
       angle: (i / count) * Math.PI * 2 + random() * 0.5,
       // Most crumbs hug the roll; a few stray further out.
       gap: behind ? -0.35 + random() * 0.3 : 0.1 + random() ** 2.4 * 0.72,
       z: behind ? -1.6 + random() * 0.5 : (random() - 0.5) * 1.6,
       size: big ? 0.08 + random() * 0.035 : 0.028 + random() ** 2 * 0.032,
-      cream: i % 9 === 4,
+      cream,
       phase: random() * Math.PI * 2,
       speed: 0.045 + random() * 0.07,
     };

@@ -152,7 +152,8 @@
 /* A short phone (320x640, 375x667): tighter rows, so the whole visual fits above the action bar. */
 @media (max-width: 639px) and (max-height: 700px) {
   main > section.hero.hero--split {
-    padding-block-start: 80px;
+    /* The two-row phone header is 96px tall. */
+    padding-block-start: calc(96px + var(--s-2));
   }
   .hero__text > * + * {
     margin-top: var(--s-2);
