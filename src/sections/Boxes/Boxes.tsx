@@ -13,7 +13,7 @@ const [before, after] = copy.boxes.text.split(copy.boxes.latin);
 /** A whole photograph in its frame: it reveals once (D6) and zooms inside the frame on hover. */
 function Frame({ id, sizes, className }: { id: MediaId; sizes: string; className: string }) {
   return (
-    <Reveal className={`boxes__slot ${className}`}>
+    <Reveal className={className}>
       <div className="boxes__frame">
         <Photo id={id} sizes={sizes} />
       </div>
@@ -27,10 +27,10 @@ export function Boxes() {
     <section className="section" id="boxes" tabIndex={-1}>
       <div className="wrap boxes">
         <div className="boxes__head">
-          <Reveal as="h2" className="boxes__title">
+          <Reveal as="h2">
             {copy.boxes.title}
           </Reveal>
-          <p className="boxes__text">
+          <p>
             {before}
             <bdi dir="ltr">{copy.boxes.latin}</bdi>
             {after}

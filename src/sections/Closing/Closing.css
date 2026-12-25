@@ -1,13 +1,11 @@
-/* The close: one column on the wrap's lines. The section is one screen less the footer, so the close
-   and the footer make the last screen together and the heading is whole at the page's end. The footer
-   is --s-8 above and below one line, plus the action bar's height. */
+/* The close: one column on the wrap's lines. The section is as tall as its content, with the same
+   padding above and below; on short screens the padding shrinks so the close and the footer stay
+   together. It has no nav anchor, so it takes no extra room for the header, and the footer that
+   follows keeps the action bar clear. */
 main > section#closing {
-  --footer-h: calc(2 * var(--s-8) + 1.55rem + var(--bar));
   height: auto;
-  min-height: calc(100vh - var(--footer-h));
-  min-height: calc(100svh - var(--footer-h));
-  /* The footer follows, so this section needs no room for the action bar of its own. */
-  padding-block-end: var(--padb);
+  min-height: 0;
+  padding-block: clamp(var(--s-5), calc(16svh - 72px), var(--s-9));
 }
 #closing .closing {
   display: flex;
@@ -15,11 +13,9 @@ main > section#closing {
   gap: var(--s-5);
   height: auto;
 }
-#closing .closing__title {
-  /* the close's one big line: deliberately past the kit's h2 size */
-  font-size: clamp(48px, 8vw, 120px);
-  line-height: 1.05;
-}
+/* On the h1's scale: large, and never above the page's name. */
+#closing h2 { font-size: var(--ly-h1); line-height: 1.1; }
+/* One lead size for Trust, Boxes and Closing. */
 #closing .closing__text { font-size: clamp(20px, 1vw + 16px, 28px); line-height: 1.4; max-width: 44ch; text-wrap: balance; }
 #closing .btn--wide { margin-block-start: var(--s-6); }
 #closing .closing__phone {
@@ -29,10 +25,7 @@ main > section#closing {
 }
 /* The kit shrinks the big button to 48px on a phone; here it stays the dominant element. */
 @media (max-width: 639px) {
+  #closing .closing { gap: var(--s-4); }
+  #closing .btn--wide { margin-block-start: var(--s-2); }
   #closing .btn--xl.btn--wide { height: 64px; justify-content: center; font-size: 20px; }
-}
-
-/* At 900px and under the header is as tall as the section's top padding: give the heading air. */
-@media (max-width: 900px) {
-  main > section#closing { padding-block-start: calc(var(--nav) + var(--s-6)); }
 }

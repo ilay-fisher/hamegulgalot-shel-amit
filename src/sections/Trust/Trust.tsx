@@ -15,10 +15,10 @@ export function Trust() {
       <div className="wrap trust">
         <div className="trust__words">
           <div className="trust__head">
-            <Reveal as="h2" className="trust__title">
+            <Reveal as="h2">
               {copy.trust.title}
             </Reveal>
-            <p className="trust__lead">{copy.trust.lead}</p>
+            <p>{copy.trust.lead}</p>
           </div>
           <ul className="trust__promises">
             {copy.trust.items.map((item) => (
