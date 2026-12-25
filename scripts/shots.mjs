@@ -23,6 +23,11 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     await page.screenshot({ path: `${out}/first-${width}.png` });
+    if (width !== 768) {
+      await page.keyboard.press('Tab');
+      await page.screenshot({ path: `${out}/focus-skip-${width}.png` });
+      await page.evaluate(() => document.activeElement?.blur());
+    }
     // Walk the page so lazy pictures load and headings reveal, then return to the top.
     for (let y = 0; y < (await page.evaluate(() => document.body.scrollHeight)); y += height / 2) {
       await page.evaluate((top) => window.scrollTo(0, top), y);

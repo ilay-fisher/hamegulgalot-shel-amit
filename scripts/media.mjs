@@ -17,6 +17,7 @@ const ALT = {
   process: 'קרם קינדר נמרח על עלה של בצק שוקולד',
   coffee: 'שתי מגולגלות על צלחת ליד כוס קפה',
   boxes: 'מגולגלות ארוזות בקופסאות שקופות',
+  singleBox: 'מגולגלות מסודרות בקופסה שקופה',
   glove: 'יד בכפפה מחזיקה פרוסת מגולגלת מעל קרש חיתוך',
 };
 
@@ -26,10 +27,11 @@ const STILLS = {
   glove: { from: 'photo-01.jpeg', crop: [0, 450, 1538, 1538], widths: [768, 1440], alt: ALT.glove },
   'coffee-1': { from: 'photo-09.jpeg', crop: [0, 20, 768, 960], widths: [480, 768], alt: ALT.coffee },
   'coffee-2': { from: 'photo-11.jpeg', crop: [0, 30, 768, 960], widths: [480, 768], alt: ALT.coffee },
-  'boxes-1': { from: 'photo-08.jpeg', crop: [0, 40, 768, 960], widths: [480, 768], alt: ALT.boxes },
-  'boxes-2': { from: 'photo-10.jpeg', crop: [0, 40, 768, 960], widths: [480, 768], alt: ALT.boxes },
-  'box-top': { from: 'photo-07.jpeg', crop: [0, 90, 768, 768], widths: [480, 768], alt: ALT.boxes },
-  'box-top-2': { from: 'photo-04.jpeg', crop: [0, 110, 768, 768], widths: [480, 768], alt: ALT.boxes },
+  // photo-08 and photo-10 are left out: the dark table turns those boxes teal and dim under any grade.
+  'boxes-1': { from: 'photo-03.jpeg', crop: [0, 0, 768, 960], widths: [480, 768], alt: ALT.boxes },
+  'boxes-2': { from: 'photo-02.jpeg', crop: [0, 0, 768, 960], widths: [480, 768], alt: ALT.boxes },
+  'box-top': { from: 'photo-07.jpeg', crop: [0, 90, 768, 768], widths: [480, 768], alt: ALT.singleBox },
+  'box-top-2': { from: 'photo-04.jpeg', crop: [0, 110, 768, 768], widths: [480, 768], alt: ALT.singleBox },
 };
 
 const VIDEO = { from: 'spread-landscape-1024x576.mp4', crop: 'crop=576:720:0:250', width: 576, height: 720 };

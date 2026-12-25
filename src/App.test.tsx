@@ -1,3 +1,4 @@
+/** The page as a whole: hero content and the section stubs in order. */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';

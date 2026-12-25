@@ -1,3 +1,4 @@
+/** Ported from the portfolio: log levels and the scope prefix. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLogger, resolveInitialLevel, setLogLevel } from './logger';
 

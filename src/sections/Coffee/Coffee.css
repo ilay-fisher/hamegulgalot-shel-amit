@@ -1,0 +1,2 @@
+/* Next to coffee: stub layout, WS2 replaces it. */
+#coffee > .wrap > p { margin-top: var(--s-4); }

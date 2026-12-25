@@ -1,7 +1,22 @@
 [
-  { "check": "phone-number", "target": "section#closing", "reason": "DECISIONS D7: the owner's real number is shown on purpose." },
-  { "check": "phone-number", "target": "a.btn.btn--primary", "reason": "DECISIONS D7: the wa.me link carries the owner's real number on purpose." },
-  { "check": "split-pair", "target": "section.hero.hero--split", "reason": "RTL page: text is on the right, which is the reading start. The checker only measures left to right." },
-  { "check": "edge-left", "target": "p.hero__lead", "reason": "RTL page: the lead is right-aligned on the right wrap line; the checker measures left starts." },
-  { "check": "lines", "target": "page", "reason": "RTL page: text blocks share the right edge, so their left starts differ by design." }
+  {
+    "check": "phone-number",
+    "target": "section#closing",
+    "reason": "DECISIONS D7: the owner's real number is shown on purpose."
+  },
+  {
+    "check": "phone-number",
+    "target": "a.btn.btn--primary",
+    "reason": "DECISIONS D7: the wa.me link carries the owner's real number on purpose."
+  },
+  {
+    "check": "split-pair",
+    "target": "section.hero.hero--split",
+    "reason": "RTL mirror, DECISIONS D13"
+  },
+  {
+    "check": "edge-left",
+    "target": "p.hero__lead",
+    "reason": "RTL mirror, DECISIONS D13"
+  }
 ]

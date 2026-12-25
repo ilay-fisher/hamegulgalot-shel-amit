@@ -1,3 +1,4 @@
+/** The single action: exact wa.me URL, accessible name and click log. */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copy } from '../../content/copy';

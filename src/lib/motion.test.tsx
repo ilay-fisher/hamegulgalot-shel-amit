@@ -1,3 +1,4 @@
+/** Ported from the portfolio: the reduced-motion hook. */
 import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useInView, usePrefersReducedMotion, useRafLoop } from './motion';

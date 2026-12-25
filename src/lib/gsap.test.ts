@@ -1,3 +1,4 @@
+/** Ported from the portfolio: plugins are registered once, in one module. */
 import { describe, expect, it } from 'vitest';
 import { gsap, ScrollTrigger, SplitText } from './gsap';
 

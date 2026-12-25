@@ -21,7 +21,10 @@ export function Hero() {
             <div className="btn-row">
               <WhatsAppCta placement="hero" label={copy.hero.cta} />
               <a className="link" href="#process">
-                {copy.hero.secondary}
+                <span className="link__text">{copy.hero.secondary}</span>
+                <span className="link__arrow" aria-hidden="true">
+                  ←
+                </span>
               </a>
             </div>
           </div>

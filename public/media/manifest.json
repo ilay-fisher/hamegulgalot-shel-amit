@@ -152,7 +152,7 @@
     ]
   },
   "boxes-1": {
-    "source": "input/photos/photo-08.jpeg",
+    "source": "input/photos/photo-03.jpeg",
     "alt": "מגולגלות ארוזות בקופסאות שקופות",
     "width": 768,
     "height": 960,
@@ -190,7 +190,7 @@
     ]
   },
   "boxes-2": {
-    "source": "input/photos/photo-10.jpeg",
+    "source": "input/photos/photo-02.jpeg",
     "alt": "מגולגלות ארוזות בקופסאות שקופות",
     "width": 768,
     "height": 960,
@@ -229,7 +229,7 @@
   },
   "box-top": {
     "source": "input/photos/photo-07.jpeg",
-    "alt": "מגולגלות ארוזות בקופסאות שקופות",
+    "alt": "מגולגלות מסודרות בקופסה שקופה",
     "width": 768,
     "height": 768,
     "files": [
@@ -267,7 +267,7 @@
   },
   "box-top-2": {
     "source": "input/photos/photo-04.jpeg",
-    "alt": "מגולגלות ארוזות בקופסאות שקופות",
+    "alt": "מגולגלות מסודרות בקופסה שקופה",
     "width": 768,
     "height": 768,
     "files": [

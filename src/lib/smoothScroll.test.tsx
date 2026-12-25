@@ -1,3 +1,4 @@
+/** Smooth scroll provider: Lenis on the ticker, reduced motion, anchor focus. */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

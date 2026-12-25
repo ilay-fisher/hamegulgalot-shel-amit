@@ -1,3 +1,4 @@
+/** Ported from the portfolio: inner scrollers are left to scroll natively. */
 import { describe, expect, it } from 'vitest';
 import { isInnerScrollTarget, scrollAreaProps } from './scrollArea';
 

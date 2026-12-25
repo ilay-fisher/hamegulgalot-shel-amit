@@ -1,3 +1,4 @@
+/** The frame around the sections: skip link, header, main, footer and action bar. */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { copy } from '../../content/copy';

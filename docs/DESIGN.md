@@ -29,9 +29,11 @@ The brand mark is the `ring`.
 ## Layout
 - Nav (`nav-split`, dealt again from `nav-mega`, which needs a menu panel this one-page site has no
   content for): links at the start, name in the middle, button at the end. At 900px and under the
-  links take a second row; at 768px and under the button moves to the bottom action bar.
+  links take a second row (and the name moves ahead of them in the DOM, so focus order matches); at 768px and under the button moves to the bottom action bar.
 - Hero `hero--split`: text in the start column, photograph in the other. The dealt hero was
   `product`, which needs a wide photograph; every original is portrait and D4 forbids extending them.
+- Media: the two packed-box pictures come from photo-03 and photo-02; photo-08 and photo-10 stay teal and
+  dim under any grade, because of the dark table behind them.
 - Footer `footer-dark`. Close: the `#closing` section followed by the footer (PLAN keeps them apart).
 
 ## Motion
@@ -47,5 +49,6 @@ all of it off. Moments dealt for WS2: `picture-develops` (film) and `photo-chapt
 
 ## Checks that cannot pass on this page
 The taste gate and consistency checks have no right-to-left handling (no mention of `rtl` in their
-scripts), so edge and split findings on a mirrored page are waived or reported. Findings about empty
+scripts), so edge and split findings on a mirrored page are waived (DECISIONS D13) or reported. The `lines`
+finding names only the whole page, so it cannot be waived per element and stays open. Findings about empty
 or sparse sections are expected until WS2 and WS3 fill the stubs.

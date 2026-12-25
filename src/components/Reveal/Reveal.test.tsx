@@ -1,3 +1,4 @@
+/** Ported from the portfolio: the reveal variants, reduced motion and rtl. */
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gsap } from '../../lib/gsap';

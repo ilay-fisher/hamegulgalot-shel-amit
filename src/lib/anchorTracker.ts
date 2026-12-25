@@ -5,8 +5,10 @@
  * tracker watches the target element's real position every frame and re-issues the scroll, a bounded number of
  * times, until the page has been quiet for a moment. Pure and DOM-free: the caller supplies the reads and the move.
  */
+/** Where a tracked scroll stands: still adjusting, arrived, or stopped by the visitor. */
 export type TrackerStatus = 'active' | 'done' | 'cancelled';
 
+/** What the tracker needs from its caller: how to read positions and how to scroll. */
 export interface AnchorTrackerOptions {
   /** The target's current absolute scroll y (already minus any sticky offset), or null if it is not in the DOM yet. */
   read: () => number | null;
@@ -28,6 +30,7 @@ export interface AnchorTrackerOptions {
   tolerance?: number;
 }
 
+/** A running anchor scroll: started once, stepped every frame, cancellable. */
 export interface AnchorTracker {
   start: (now: number) => void;
   step: (now: number) => TrackerStatus;
@@ -37,6 +40,7 @@ export interface AnchorTracker {
 /** The most one animation frame may add to the tracker's own clock (ms). */
 export const STALL_CAP_MS = 250;
 
+/** Builds a tracker for one anchor jump; time is passed in, so it is testable without a DOM. */
 export function createAnchorTracker(o: AnchorTrackerOptions): AnchorTracker {
   const maxRetries = o.maxRetries ?? 6;
   const settleMs = o.settleMs ?? 500;

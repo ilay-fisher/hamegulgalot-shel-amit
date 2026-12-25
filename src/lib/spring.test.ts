@@ -1,3 +1,4 @@
+/** Ported from the portfolio: the spring maths behind both curves. */
 import { describe, expect, it } from 'vitest';
 import {
   SPRING_SNAPPY,

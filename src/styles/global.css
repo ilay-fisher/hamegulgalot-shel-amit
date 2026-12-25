@@ -8,22 +8,22 @@
   :root { --bar: calc(64px + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* ---------------------------------------------------------------- skip link */
-.skip-link {
-  position: absolute;
-  inset-inline-start: var(--gut);
+/* ---------------------------------------------------------------- skip link: a compact pill at the
+   start of the header. The kit hides it until focus; these beat the kit's `left`, width and colours. */
+.site-nav .skip-link { left: auto; inset-inline-start: max(var(--gut), (100% - var(--container)) / 2); }
+.site-nav .skip-link:focus {
   inset-block-start: var(--s-2);
   z-index: 60;
-  display: inline-flex;
-  align-items: center;
+  width: max-content;
   min-height: 44px;
-  padding-inline: var(--s-4);
-  border-radius: var(--r-btn);
+  border: 0;
   background: var(--p-ink);
   color: var(--p-bg);
-  transform: translateY(-200%);
+  transform: none;
 }
-.skip-link:focus { transform: none; }
+/* Anchor targets take focus so Tab continues from them; a whole section or main needs no box around it,
+   except main after the skip link, where the keyboard user should see where focus went. */
+main > section[tabindex='-1']:focus { outline: none; }
 main:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -4px; }
 
 /* ---------------------------------------------------------------- nav: links, name, CTA */
@@ -38,7 +38,10 @@ main:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -4px; }
 .site-nav .nav__logo { grid-area: brand; min-height: 44px; }
 .site-nav .nav__actions { display: flex; grid-area: cta; justify-self: end; }
 .site-nav .nav__link { align-self: center; height: 44px; }
-.site-nav .nav__link::before { transform-origin: left; }
+/* The underline draws from the inline start and leaves towards the end. transform-origin has no logical
+   keyword, so the rtl page names the physical side. */
+[dir='rtl'] .site-nav .nav__link::before { transform-origin: left; }
+[dir='rtl'] .site-nav .nav__link:is(:hover, :focus-visible)::before { transform-origin: right; }
 @media (max-width: 900px) {
   .site-nav .nav__bar {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -50,7 +53,7 @@ main:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -4px; }
   .site-nav .nav__logo { justify-self: start; }
   .site-nav .nav__links { justify-content: space-between; }
   .site-nav .nav__link { padding-inline: 0; font-size: 15px; }
-  .site-nav .nav__link::before { left: 0; right: 0; }
+  .site-nav .nav__link::before { inset-inline: 0; }
 }
 @media (max-width: 768px) {
   .site-nav.nav:not(.is-open) .nav__actions { display: none; }
@@ -73,13 +76,25 @@ main:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -4px; }
 }
 
 /* ---------------------------------------------------------------- RTL: arrows point the reading way */
-[dir='rtl'] .link::after { content: '\2190'; }
 [dir='rtl'] html[data-buttons='pill'] .btn--primary::after,
 html[dir='rtl'][data-buttons='pill'] .btn--primary::after { transform: scaleX(-1); }
-.link { min-height: 44px; }
 @media (hover: hover) and (pointer: fine) {
-  [dir='rtl'] .link:hover::after { transform: translateX(-3px); }
   html[dir='rtl'][data-buttons='pill'] .btn:hover::after { transform: scaleX(-1) translateX(3px); }
+}
+
+/* Text link: the words carry the underline in one piece, the arrow is a separate decorative element. */
+.link { min-height: 44px; text-decoration: none; }
+.link::after { content: none; }
+.link__text {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur-base) var(--ease-out);
+}
+.link:hover .link__text { text-decoration-color: currentColor; }
+.link__arrow { display: inline-block; transition: transform var(--dur-base) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .link:hover .link__arrow { transform: translateX(-3px); }
 }
 
 /* ---------------------------------------------------------------- press: the snappy spring */
@@ -90,12 +105,6 @@ html[dir='rtl'][data-buttons='pill'] .btn--primary::after { transform: scaleX(-1
 }
 .btn:active { transform: none; scale: 0.965; }
 
-/* ---------------------------------------------------------------- section stubs */
-.steps { display: grid; gap: var(--s-5); margin-top: var(--s-6); }
-.facts { display: grid; gap: var(--s-3); margin-top: var(--s-6); font-weight: 600; }
-main > .section > .wrap > p { margin-top: var(--s-4); }
-main > .section > .wrap > .btn-row { margin-top: var(--s-6); }
-
 /* ---------------------------------------------------------------- footer */
 .site-footer { padding-block: var(--s-8) calc(var(--s-8) + var(--bar)); }
 .site-footer__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
@@ -103,7 +112,8 @@ main > .section > .wrap > .btn-row { margin-top: var(--s-6); }
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .btn:active,
-  .link::after,
+  .link__text,
+  .link__arrow,
   .nav__link::before { transition: none; scale: none; }
 }
 html.reduce-motion .btn:active { scale: none; }

@@ -2,11 +2,12 @@
 import { Reveal } from '../../components/Reveal/Reveal';
 import { WhatsAppCta } from '../../components/WhatsAppCta/WhatsAppCta';
 import { copy } from '../../content/copy';
+import './Closing.css';
 
 /** The `#closing` section. */
 export function Closing() {
   return (
-    <section className="section" id="closing">
+    <section className="section" id="closing" tabIndex={-1}>
       <div className="wrap">
         <Reveal as="h2" className="section-title">
           {copy.closing.title}

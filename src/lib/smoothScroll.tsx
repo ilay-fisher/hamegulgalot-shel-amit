@@ -1,3 +1,16 @@
+/**
+ * Ported from ilay-fisher-portfolio src/lib/smoothScroll.tsx. One addition: an anchor target with a
+ * `tabindex` takes focus, so the skip link and section links move the keyboard user as well as the page.
+ *
+ * Page-level motion provider. Lenis smooth scroll driven by the GSAP ticker, with
+ * ScrollTrigger kept in sync. Anchor links (`#about`) and deep links (`/#contact`) go through an anchor tracker that
+ * keeps re-reading the target's real position until the page has been quiet, so a late layout shift (an image, a
+ * font, a lazy section) cannot leave the visitor in the wrong place; any wheel, touch or key press cancels it.
+ *
+ * Inner scrollers (`data-scroll-area`, see `scrollArea.ts`) are excluded from smoothing so they scroll natively.
+ * Under `prefers-reduced-motion: reduce` there is no Lenis: scrolling is native and the tracker jumps instantly.
+ * `html.reduce-motion` is set so reveals stay visible.
+ */
 import Lenis from 'lenis';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createAnchorTracker, type AnchorTracker } from './anchorTracker';
@@ -8,19 +21,6 @@ import { isInnerScrollTarget } from './scrollArea';
 
 const log = createLogger('scroll');
 
-/**
- * Ported from ilay-fisher-portfolio src/lib/smoothScroll.tsx. One addition: an anchor target with a
- * `tabindex` takes focus, so the skip link moves the keyboard user as well as the page.
- *
- * Page-level motion provider. Lenis smooth scroll driven by the GSAP ticker, with
- * ScrollTrigger kept in sync. Anchor links (`#about`) and deep links (`/#contact`) go through an anchor tracker that
- * keeps re-reading the target's real position until the page has been quiet, so a late layout shift (an image, a
- * font, a lazy section) cannot leave the visitor in the wrong place; any wheel, touch or key press cancels it.
-
- * Inner scrollers (`data-scroll-area`, see `scrollArea.ts`) are excluded from smoothing so they scroll natively.
- * Under `prefers-reduced-motion: reduce` there is no Lenis: scrolling is native and the tracker jumps instantly.
- * `html.reduce-motion` is set so reveals stay visible.
- */
 const navOffset = () =>
   parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
 const targetOf = (id: string) => {

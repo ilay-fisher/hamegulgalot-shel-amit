@@ -1,3 +1,4 @@
+/** Ported from the portfolio: retargeting, settling and cancelling an anchor scroll. */
 import { describe, expect, it } from 'vitest';
 import { createAnchorTracker } from './anchorTracker';
 

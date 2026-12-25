@@ -64,14 +64,15 @@ test('draws the nav underline from the inline start (right)', async ({ page }) =
   const link = page.locator('header nav a').first();
   const origin = () =>
     link.evaluate((el) => {
-      const x = parseFloat(getComputedStyle(el, '::before').transformOrigin);
-      return x / el.getBoundingClientRect().width;
+      // Both values are in the underline's own box: 0 is its left edge, 1 its right edge.
+      const line = getComputedStyle(el, '::before');
+      return parseFloat(line.transformOrigin) / parseFloat(line.width);
     });
   expect(await origin(), 'leaves towards the end').toBeLessThan(0.1);
   await link.focus();
   await page.keyboard.press('Shift');
   await expect(link).toBeFocused();
-  await expect.poll(origin, { message: 'draws from the start' }).toBeGreaterThan(0.8);
+  await expect.poll(origin, { message: 'draws from the start' }).toBeGreaterThan(0.95);
 });
 
 test('keeps header focus order equal to the visual order', async ({ page }) => {

@@ -1,3 +1,4 @@
+/** The memoised lazy loader retries after a failure. */
 import { describe, expect, it, vi } from 'vitest';
 import { lazyModule } from './lazyModule';
 import { setLogLevel } from './logger';
