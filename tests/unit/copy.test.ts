@@ -15,8 +15,8 @@ function leaves(value: unknown, path: string): [string, string][] {
   );
 }
 
-/** Keys that are not copy: anchor ids, the phone number in wa.me form, a placeholder. */
-const NOT_COPY = /(\.target|\.number|\.skipLink)$/;
+/** Keys that are not copy: anchor ids and the phone number in wa.me form. */
+const NOT_COPY = /(\.target|\.number)$/;
 
 describe('copy.ts matches docs/COPY.md', () => {
   it.each(leaves(copy, '').filter(([p]) => !NOT_COPY.test(p)))('%s', (_path, value) => {

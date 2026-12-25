@@ -9,6 +9,7 @@ describe('Shell (R1, R2, R4)', () => {
     const first = container.querySelector('a')!;
     expect(first).toHaveClass('skip-link');
     expect(first).toHaveAttribute('href', '#top');
+    expect(first).toHaveTextContent('דילוג לתוכן הראשי');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'top');
     expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
   });

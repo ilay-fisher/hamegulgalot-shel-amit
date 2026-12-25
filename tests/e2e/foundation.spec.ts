@@ -131,10 +131,8 @@ test('logs cta_click with its placement', async ({ page, context }) => {
 test('has no console errors and no serious or critical axe violation', async ({ page }) => {
   const errors = watchErrors(page);
   await open(page);
-  await expect
-    .poll(() => page.evaluate(() => !document.querySelector('[data-enter] [data-entering]')))
-    .toBe(true);
-  await page.waitForTimeout(1200);
+  // Every entrance animation has finished before axe measures contrast.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   const { violations } = await new AxeBuilder({ page }).analyze();
   const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join()}`)).toEqual([]);
