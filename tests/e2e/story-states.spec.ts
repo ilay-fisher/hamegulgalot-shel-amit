@@ -125,3 +125,24 @@ test.describe('#coffee anchor lands with its heading on screen', () => {
     }
   }
 });
+
+const PICTURE_SIZES = [...ANCHOR_SIZES, [1280, 650], [320, 640], [900, 800]] as const;
+
+test('the coffee picture is never cropped and fits between header and action bar', async ({ page }) => {
+  await open(page);
+  for (const [width, height] of PICTURE_SIZES) {
+    await page.setViewportSize({ width, height });
+    const frame = page.locator('#coffee .coffee__frame');
+    const band = await freeBand(page);
+    await expect
+      .poll(async () => {
+        const box = (await frame.boundingBox())!;
+        return {
+          // the file is 4:5, so a 4:5 box shows all of it
+          whole: Math.abs(box.width / box.height - 0.8) < 0.01,
+          fits: box.height <= band.bottom - band.top + 1,
+        };
+      }, `${width}x${height}`)
+      .toEqual({ whole: true, fits: true });
+  }
+});
