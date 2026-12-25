@@ -146,3 +146,37 @@ test('the coffee picture is never cropped and fits between header and action bar
       .toEqual({ whole: true, fits: true });
   }
 });
+
+test('leaves no empty band over a quarter of the stage in the text column', async ({ page }) => {
+  await open(page);
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 650],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const progress of [0.05, 0.5, 0.95]) {
+      await scrollProcess(page, progress);
+      await page.waitForTimeout(900);
+      // The tallest stretch of the column (beside the picture) with nothing visible in it.
+      const share = await page.evaluate(() => {
+        const stage = document.querySelector('#process .process__stage')!.getBoundingClientRect();
+        const shown = [...document.querySelectorAll('#process .process__words :is(.process__rules, h3, p)')]
+          .filter((el) => {
+            const li = el.closest('li');
+            return !li || getComputedStyle(li).opacity !== '0';
+          })
+          .map((el) => el.getBoundingClientRect())
+          .sort((a, b) => a.top - b.top);
+        let edge = stage.top;
+        let worst = 0;
+        for (const box of shown) {
+          worst = Math.max(worst, box.top - edge);
+          edge = Math.max(edge, box.bottom);
+        }
+        return Math.max(worst, stage.bottom - edge) / stage.height;
+      });
+      expect(share, `${width}x${height} at ${progress}`).toBeLessThanOrEqual(0.25);
+    }
+  }
+});
