@@ -1,12 +1,12 @@
 # Copy — המגולגלות של עמית
 
-Status: draft 1, written by the manager on 2026-12-25. A native-speaker review is pending (D12). Builders paste these strings word for word; they never write or change Hebrew.
+Status: draft 2 of 2026-12-25, after the native-speaker review (D12); the review's findings are applied below. Builders paste these strings word for word; they never write or change Hebrew.
 
 Voice: warm, short, home kitchen. Second person plural. No superlatives that cannot be shown. Amit's gender is not known, so no verb is conjugated for Amit.
 
 ## Meta
 - title: `המגולגלות של עמית | מגולגלות שוקולד במילוי קרם קינדר`
-- description: `מגולגלות שוקולד במילוי קרם קינדר, בעבודת יד מהמטבח הביתי. מטבח כשר, כל המוצרים בד״ץ וחלב ישראל. מזמינים בוואטסאפ.`
+- description: `מגולגלות שוקולד במילוי קרם קינדר, בעבודת יד מהמטבח הביתי. מטבח כשר, כל המוצרים בד״ץ, חלב ישראל. מזמינים בוואטסאפ.`
 
 ## Navigation
 - brand: `המגולגלות של עמית`
@@ -16,40 +16,39 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 ## WhatsApp
 - prefilled message: `היי עמית, אשמח להזמין מגולגלות`
 - mobile action bar: `להזמנה בוואטסאפ`
-- accessible name of every CTA: `להזמנה בוואטסאפ, נפתח בחלון חדש`
+- accessible name of every CTA: the visible label of that button followed by ` (נפתח בחלון חדש)`, so the name always contains the visible text
 
 ## §1 Hero
 - h1: `המגולגלות של עמית`
-- lead: `מגולגלות שוקולד במילוי קרם קינדר. נעשות ביד, במטבח הביתי.`
-- fact line: `מטבח כשר · בד״ץ · חלב ישראל`
+- lead: `מגולגלות שוקולד במילוי קרם קינדר. בעבודת יד, מהמטבח הביתי.`
+- fact line: `מטבח כשר · כל המוצרים בד״ץ · חלב ישראל`
 - CTA: `להזמנה בוואטסאפ`
 - second action (text link): `איך זה נעשה`
 
 ## §2 How it is made
 - h2: `ככה מגלגלים מגולגלת`
-- step 1 title: `עלה של שוקולד` — text: `בצק שוקולד כהה נפתח לעלה דק ואחיד.`
-- step 2 title: `שכבה של קרם קינדר` — text: `הקרם נמרח ביד, מקצה לקצה.`
-- step 3 title: `מגלגלים ופורסים` — text: `העלה מתגלגל לגליל, ובכל פרוסה מחכה ספירלה.`
+- step 1 title: `עלה בצק שוקולד` — text: `מרדדים בצק שוקולד כהה לעלה דק ואחיד.`
+- step 2 title: `שכבה של קרם קינדר` — text: `מורחים את הקרם ביד, מקצה לקצה.`
+- step 3 title: `מגלגלים ופורסים` — text: `מגלגלים לגליל ופורסים. בכל פרוסה מחכה ספירלה.`
 
 ## §3 Trust
-- h2: `ביתי, נקי, כשר`
+- h2: `ביתי, מוקפד, כשר`
 - lead: `הכנה ביתית תוך הקפדה על היגיינה.`
 - item 1: `מטבח כשר`
 - item 2: `כל המוצרים בד״ץ`
 - item 3: `חלב ישראל`
-- item 4: `עובדים בכפפות, אורזים בקופסה סגורה`
 
 ## §4 Next to coffee
-- h2: `הכי טוב ליד הקפה`
-- text: `פרוסה אחת ליד הכוס, ועוד אחת בשביל הדרך.`
+- h2: `בול ליד הקפה`
+- text: `אחת עם הקפה, ועוד אחת לדרך.`
 
 ## §5 Boxes
-- h2: `ארוזות ומוכנות`
-- text: `המגולגלות מגיעות בקופסה שקופה וסגורה, עם מדבקת Hand Made.`
+- h2: `ארוזות ומחכות לכם`
+- text: `ארוזות בקופסה שקופה וסגורה, עם מדבקת Hand Made.` (wrap `Hand Made` in `<bdi dir="ltr">` so the Latin run and the full stop keep their order)
 
 ## §6 Closing
 - h2: `מתחשק לכם?`
-- text: `שולחים הודעה, ומשם ממשיכים בוואטסאפ.`
+- text: `שולחים הודעה בוואטסאפ, ונסגור את הפרטים.`
 - CTA: `לשלוח הודעה בוואטסאפ`
 - phone (inside a `dir="ltr"` island): `055-6644586`
 
@@ -64,7 +63,7 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - hero still: `פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר`
 - process video: `קרם קינדר נמרח על עלה של בצק שוקולד`
 - coffee: `שתי מגולגלות על צלחת ליד כוס קפה`
-- boxes: `מגולגלות ארוזות בקופסאות שקופות עם מדבקת Hand Made`
+- boxes: `מגולגלות ארוזות בקופסאות שקופות`
 - glove: `יד בכפפה מחזיקה פרוסת מגולגלת מעל קרש חיתוך`
 
 ## Facts taken from the owner's message (exact)
@@ -73,8 +72,10 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 ## Facts read from the photos and videos, to be confirmed by the owner (OPEN-1)
 - The filling is called "קרם קינדר" on the site.
 - The dough is described as "בצק שוקולד כהה".
-- Gloves are worn and the boxes are closed and transparent with a "Hand Made" sticker (visible in the photos).
+- The boxes are closed and transparent with a "Hand Made" sticker (visible in the photos). The glove photo is shown, but no sentence claims a working practice.
+- "כל המוצרים בד״ץ" is the owner's exact wording and is kept. The reviewer notes customers may read it as the finished rolls being certified, and will ask which בד״ץ; if the owner means the ingredients, the clearer wording is "כל חומרי הגלם בהשגחת בד״ץ".
+- "Kinder" is a trademark; the owner confirms the filling really is a Kinder product.
 - "ליד הקפה" pairing (two photos show the rolls beside coffee).
 
 ## Buzzwords considered
-Used: `בעבודת יד` / `נעשות ביד`, `ביתי`, `ספירלה`, `ליד הקפה`, `מתחשק`. Left out because the photos cannot prove them: `נימוח`, `ממכר`, `טרי מהיום`, `הכי טעים בארץ`, `בלי חומרים משמרים`.
+Used: `בעבודת יד`, `ביתי`, `מוקפד`, `ספירלה`, `בול ליד הקפה`, `מתחשק`. Offered by the reviewer and waiting for the owner because they state facts: `טרי טרי`, `מכינים לפי הזמנה`, `בכמויות קטנות`, `משלוחים / איסוף עצמי`, `חלבי`. Offered and usable without a fact: `טעם של בית`, `מושלם לאירוח`. Left out because the photos cannot prove them: `נימוח`, `ממכר`, `טרי מהיום`, `הכי טעים בארץ`, `בלי חומרים משמרים`.

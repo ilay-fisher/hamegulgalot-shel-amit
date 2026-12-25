@@ -9,3 +9,4 @@ playwright-report/
 shots/
 .DS_Store
 *.log
+.claude/worktrees/
