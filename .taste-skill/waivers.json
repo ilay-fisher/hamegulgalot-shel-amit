@@ -18,5 +18,10 @@
     "check": "edge-left",
     "target": "p.hero__lead",
     "reason": "RTL mirror, DECISIONS D13"
+  },
+  {
+    "check": "focus-ring",
+    "target": "main > section[tabindex=\"-1\"]",
+    "reason": "programmatic focus target, DECISIONS D15"
   }
 ]
