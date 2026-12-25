@@ -1,6 +1,6 @@
 /**
- * Next to coffee (R7 §4, D18): one screen led by one photograph. The picture takes the inline-end
- * side; the heading and its line sit low on the inline-start side, on the picture's bottom line.
+ * Next to coffee (R7 §4, D18): one screen led by one photograph. The heading and its line sit at the
+ * top of the inline-start column; the whole picture takes the inline-end side.
  */
 import { Photo } from '../../components/Photo/Photo';
 import { Reveal } from '../../components/Reveal/Reveal';
