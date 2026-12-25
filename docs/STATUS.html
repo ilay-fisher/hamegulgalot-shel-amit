@@ -23,10 +23,10 @@
 <body>
 <main>
 <h1>המגולגלות של עמית — status board</h1>
-<p class="sub">Updated 2026-12-25 after the WS0 merge. Each card is one workstream. Tags: planned, building, in review, merged, blocked.</p>
+<p class="sub">Updated 2026-12-25: design approved, WS1–WS3 building in parallel. Each card is one workstream. Tags: planned, building, in review, merged, blocked.</p>
 
 <div class="flow">
-  <span>Kickoff ✓</span><b>→</b><span>WS0 Foundation ✓</span><b>→</b><span>Design checkpoint</span><b>→</b>
+  <span>Kickoff ✓</span><b>→</b><span>WS0 Foundation ✓</span><b>→</b><span>Design checkpoint ✓</span><b>→</b>
   <span>WS1 3D roll ∥ WS2 Story ∥ WS3 Trust + close</span><b>→</b><span>WS4 Polish + gates</span><b>→</b><span>Full verification</span><b>→</b><span>Deploy (ask first)</span>
 </div>
 
@@ -35,13 +35,13 @@
     <ul><li>Inputs read: 13 photos, 2 videos</li><li>Portfolio and SafeSurf animation work traced</li><li>Owner answered 4 questions (D2–D5)</li><li>Tooling present: git, node 24, gh, docker, Playwright browsers</li></ul></div>
   <div class="card"><span class="tag merged">merged</span><h2>WS0 Foundation</h2>
     <ul><li><a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/1">PR 1</a>, squash-merged as 5952b86</li><li>CI on the merged head: 190 unit tests, 93 e2e, lint, typecheck, build</li><li>Three verifier rounds; two items failed twice and were redesigned (D17)</li><li>Evidence: <a href="evidence/ws0/first-1440.png">desktop</a>, <a href="evidence/ws0/first-900.png">tablet</a>, <a href="evidence/ws0/first-390.png">mobile</a></li><li>Taste gate: failing, not blocking (D13); WS4 owns the final run</li></ul></div>
-  <div class="card"><span class="tag review">waiting for owner</span><h2>Design checkpoint</h2>
-    <ul><li>Owner looks at desktop and mobile hero: palette, fonts, split hero, CTA</li><li>Noted for the owner: tablet hero photo is cut by the first screen; header links spread edge to edge at 600–900 px; fact line wraps awkwardly at 320 px; CTA contrast is AA (5.3:1), not AAA</li></ul></div>
-  <div class="card"><span class="tag planned">planned</span><h2>WS1 3D roll hero</h2>
+  <div class="card"><span class="tag merged">approved</span><h2>Design checkpoint</h2>
+    <ul><li>Owner approved palette, fonts and split hero on 2026-12-25 (D18)</li><li>Carried items: tablet hero and 320 px fact line go to WS1; header links at 600–900 px go to WS4</li></ul></div>
+  <div class="card"><span class="tag building">building</span><h2>WS1 3D roll hero</h2>
     <ul><li>Branch <code>feat/ws1-roll-3d</code>, port 3001</li><li>three.js spiral roll, crumbs, scroll link, still fallback</li></ul></div>
-  <div class="card"><span class="tag planned">planned</span><h2>WS2 Story sections</h2>
+  <div class="card"><span class="tag building">building</span><h2>WS2 Story sections</h2>
     <ul><li>Branch <code>feat/ws2-story</code>, port 3002</li><li>How it is made (video moment), next to coffee</li></ul></div>
-  <div class="card"><span class="tag planned">planned</span><h2>WS3 Trust and close</h2>
+  <div class="card"><span class="tag building">building</span><h2>WS3 Trust and close</h2>
     <ul><li>Branch <code>feat/ws3-trust-close</code>, port 3003</li><li>Trust statement, boxes, closing CTA</li></ul></div>
   <div class="card"><span class="tag planned">planned</span><h2>WS4 Polish and gates</h2>
     <ul><li>Branch <code>feat/ws4-polish</code>, port 3004</li><li>SEO, OG, favicon, 404, Lighthouse, taste gate</li></ul></div>
