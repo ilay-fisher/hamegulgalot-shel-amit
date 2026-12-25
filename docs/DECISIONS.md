@@ -73,3 +73,8 @@ Each entry gives the choice, the alternatives that were considered and the reaso
 
 ## D14 — Hero composition and Hebrew fonts (WS0 deal)
 **Choice:** Palette "limewash-ochre" as dealt (`#f4efe5`, `#e7dfcf`, `#29251e`, `#675e51`, accent `#8c6418`). Fonts Frank Ruhl Libre (headings) and Assistant (text), self-hosted, because the dealt pairings have no Hebrew glyphs. Hero `hero--split` instead of the dealt `product` hero, because every original photo is portrait and the dealt hero needs a wide picture. The owner sees this at the design checkpoint and may overrule it.
+
+## D15 — Section anchor targets take focus without a visible ring
+**Choice:** Each section that a nav or hero anchor points to has `tabindex="-1"` and receives programmatic focus after the scroll, so the next Tab continues inside that section. The section itself shows no focus ring. The taste gate's `focus-ring` finding on `main > section[tabindex="-1"]` is waived with the reason "programmatic focus target, DECISIONS D15". Section builders (WS2, WS3) keep the attribute.
+**Alternatives:** A visible ring around the whole section (a screen-sized outline after every nav click); leaving focus on the link (the next Tab then skips the section the visitor asked for, the defect found in verification round 1).
+**Why:** A container that is focused only by script and is not in the tab order is not an interactive control; WCAG 2.4.7 concerns keyboard-operable controls, and every real control keeps its 2px ring. This is the single exception to D13's rule that focus findings are fixed, not waived.
