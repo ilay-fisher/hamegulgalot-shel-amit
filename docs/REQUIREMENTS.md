@@ -22,7 +22,7 @@ Each requirement has testable acceptance criteria. `OPEN` marks a gap that only 
 ## R4 — WhatsApp call to action
 - Every CTA links to `https://wa.me/972556644586?text=<prefilled Hebrew message from COPY.md>`, opens in a new tab with `rel="noopener"`.
 - A CTA is visible on the first screen without scrolling at 1440×900 and 390×844.
-- On screens ≤ 768 px a fixed bottom action bar keeps the CTA visible on every scroll position; on desktop the nav carries it.
+- On screens ≤ 900 px a fixed bottom action bar keeps the CTA visible on every scroll position and the header shows no CTA; above 900 px the nav carries it (D17).
 - Tap target ≥ 44 px; accessible name in Hebrew; clicking it logs a `cta_click` event through the logger (no PII).
 - No price, box size, flavour list or delivery area appears anywhere (D3).
 
@@ -35,6 +35,7 @@ Each requirement has testable acceptance criteria. `OPEN` marks a gap that only 
 
 ## R6 — Smooth scrolling and scroll animation
 - Lenis smooth scroll driven by the GSAP ticker, ported from the portfolio (`lib/smoothScroll`), disabled under reduced motion.
+- An anchor link activated from the keyboard jumps to its section at once, without the smooth scroll; a pointer click scrolls smoothly, and any key press or wheel/touch input during that scroll ends it where the visitor is (D17).
 - Section reveals and one or two scroll "moments" follow `DECISIONS.md` D6 (restrained: headings and pictures, never every card).
 - Movement animates only `transform` and `opacity`; no layout shift from animation (CLS < 0.05). Short hover and focus transitions of colour, background colour and border colour on controls are allowed.
 - Under reduced motion nothing stays hidden and nothing moves.

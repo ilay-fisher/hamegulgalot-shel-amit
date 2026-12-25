@@ -83,3 +83,16 @@ Each entry gives the choice, the alternatives that were considered and the reaso
 **Choice:** "כל חומרי הגלם בהשגחת בד״ץ" everywhere the site spoke of בד״ץ: the hero fact line, the trust item and the meta description.
 **Alternatives:** The first wording, "כל המוצרים בד״ץ".
 **Why:** The Hebrew reviewer warned that the first wording can be read as the finished rolls being certified. The owner chose the wording that states what is true: the ingredients are supervised. No certificate, logo or supervising body is named.
+
+## D17 — Two items failed verification twice; the manager changes the design instead of a third round
+Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "header focus order", each time in a new variant. The rule is no third round on the same item, so the behaviour is simplified until the failure cannot occur.
+
+**Keyboard and anchors.** Round 1: focus stayed on the link. Round 2: focus moved correctly, but pressing Tab during the 1.1 s smooth scroll left the focused control off screen while the scroll carried on.
+**Choice:** An anchor link activated from the keyboard (a click event with `detail === 0`) jumps to its section immediately and moves focus there; there is no animation to race with. A pointer click keeps the smooth scroll, and any key press, wheel or touch input during it stops the scroll at once.
+**Alternatives:** Keeping the animation for keyboard users and re-scrolling to whatever takes focus (two moving targets, the source of the bug).
+**Why:** Keyboard users gain nothing from a one-second glide, and removing it removes the race.
+
+**Header layout.** Round 1: brand focused after the links on phones. Round 2: at 769–900 px the CTA sat on the first row but came last in the tab order.
+**Choice:** One breakpoint. At 900 px and below the header is the brand row and the links row, with no CTA in the header; the fixed action bar carries the CTA (it appeared at 768 px before, now at 900 px). Above 900 px the header is one row: links, brand, CTA. DOM order equals visual order in both layouts with no reordering by CSS or script.
+**Alternatives:** A third layout for 769–900 px with its own DOM order.
+**Why:** Two layouts with one breakpoint cannot disagree with their own DOM order; the in-between layout existed only by accident of two different breakpoints.
