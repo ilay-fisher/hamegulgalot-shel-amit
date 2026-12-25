@@ -1,6 +1,7 @@
 /** Verification round 1 (PR #4): each defect's behaviour on the production build. */
 import { expect, test, type Page } from '@playwright/test';
 import { copy } from '../../src/content/copy';
+import { expectScrolledTo } from './helpers';
 
 async function open(page: Page, path = './') {
   await page.goto(path);
@@ -80,4 +81,47 @@ test.describe('D22: one picture per step', () => {
     });
     expect(difference).toBeLessThan(6);
   });
+});
+
+const ANCHOR_SIZES = [
+  [1440, 900],
+  [1279, 600],
+  [1024, 600],
+  [844, 390],
+  [768, 1024],
+  [640, 400],
+  [390, 844],
+] as const;
+
+/** The band of the screen the fixed header and the action bar leave free. */
+const freeBand = (page: Page) =>
+  page.evaluate(() => {
+    const header = document.querySelector('header')!.getBoundingClientRect().bottom;
+    const bar = document.querySelector('.actionbar')?.getBoundingClientRect();
+    return { top: header, bottom: bar && bar.height ? bar.top : window.innerHeight };
+  });
+
+test.describe('#coffee anchor lands with its heading on screen', () => {
+  const label = copy.nav.links.find((l) => l.target === 'coffee')!.label;
+  for (const [width, height] of ANCHOR_SIZES) {
+    for (const how of ['keyboard', 'pointer'] as const) {
+      test(`${how} at ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await open(page);
+        const link = page.locator('header nav').getByRole('link', { name: label });
+        if (how === 'keyboard') {
+          await link.focus();
+          await page.keyboard.press('Enter');
+        } else await link.click();
+        await expectScrolledTo(page, 'coffee');
+        const band = await freeBand(page);
+        await expect
+          .poll(async () => {
+            const h2 = (await page.locator('#coffee h2').boundingBox())!;
+            return h2.y >= band.top - 1 && h2.y + h2.height <= band.bottom + 1 ? 'inside' : h2.y;
+          })
+          .toBe('inside');
+      });
+    }
+  }
 });
