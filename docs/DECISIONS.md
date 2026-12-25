@@ -113,3 +113,7 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 **Alternatives:** Letting the motion rest a few seconds after load and after each input (the WS1 builder's proposal, which needs no button).
 **Why:** The owner asked for a roll with crumbs flying around it; a scene that goes still after a few seconds loses that. WCAG 2.2.2 and the design skill's rule both allow motion longer than 5 seconds when a pause control exists.
 **Shared-file permissions that follow (manager-approved for WS1):** add the two strings to `src/content/copy.ts`; update the three WS0 tests that assert the old hero photo (`src/App.test.tsx`, `tests/e2e/foundation.spec.ts`, `tests/e2e/header.spec.ts`) so they assert the D18 hero instead.
+
+## D20 — Builders run on the model the dispatcher gives (owner's answer, 2026-12-25)
+**Finding:** the manager requests Opus for every builder and verifier, but two builders reported running as Claude Sonnet 5.6, and their commits carry that trailer.
+**Choice:** the owner said to keep going. Each agent states the model it ran as in its report and uses its own attribution line; quality is held by the fresh verifier on every PR, not by the model name.
