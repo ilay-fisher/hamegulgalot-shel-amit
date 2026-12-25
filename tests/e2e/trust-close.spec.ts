@@ -102,68 +102,174 @@ test('has no console errors and no failed requests', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('keeps equal edges and no horizontal overflow at six widths', async ({ page }) => {
+test('shares the header edges and never overflows sideways', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
-  for (const width of [1440, 1024, 900, 768, 390, 320]) {
-    await page.setViewportSize({ width, height: 844 });
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 650],
+    [1024, 768],
+    [900, 800],
+    [768, 1024],
+    [390, 844],
+    [320, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     await walk(page);
     const report = await page.evaluate((ids) => {
-      const out: Record<string, unknown> = {
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      };
-      for (const id of ids) {
-        const wrap = document.querySelector(`#${id} .wrap`)!.getBoundingClientRect();
-        const boxes = [...document.querySelectorAll(`#${id} .wrap *`)]
-          .filter((el) => !el.closest('h2 *, picture'))
-          .map((el) => el.getBoundingClientRect())
-          .filter((r) => r.width > 0);
-        out[id] = [
-          Math.round(Math.min(...boxes.map((r) => r.left)) - wrap.left),
-          Math.round(wrap.right - Math.max(...boxes.map((r) => r.right))),
+      const extremes = (elements: Element[]) => {
+        const boxes = elements.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+        return [
+          Math.round(Math.min(...boxes.map((r) => r.left))),
+          Math.round(Math.max(...boxes.map((r) => r.right))),
         ];
-      }
-      return out;
+      };
+      // The header's visible content (not its box): the brand, the links and the button.
+      const header = extremes([...document.querySelectorAll('header a:not(.skip-link)')]);
+      return {
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        header,
+        sections: ids.map((id) =>
+          extremes(
+            [...document.querySelectorAll(`#${id} .wrap *`)].filter(
+              (el) => !el.closest('h2 *, picture'),
+            ),
+          ),
+        ),
+      };
     }, IDS);
-    expect(report, `${width}px`).toEqual({
-      overflow: 0,
-      trust: [0, 0],
-      boxes: [0, 0],
-      closing: [0, 0],
-    });
+    expect(report.overflow, `${width}px`).toBe(0);
+    expect(report.sections, `${width}x${height}`).toEqual(IDS.map(() => report.header));
   }
 });
 
-test('fills one screen each at 1440x900, the close sharing its screen with the footer', async ({
-  page,
-}) => {
+test('gives Trust and Boxes one screen each at 1440x900', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   await walk(page);
-  const heights = await page.evaluate(() => {
-    const h = (s: string) => document.querySelector(s)!.getBoundingClientRect().height;
-    // The h2 clears the header when the page is scrolled to its very end.
-    const h2Top = document.querySelector('#closing h2')!.getBoundingClientRect().top;
-    const headerBottom = document.querySelector('header')!.getBoundingClientRect().bottom;
-    const fits = ['#trust', '#boxes', '#closing'].map((s) => {
-      const section = document.querySelector(s)!.getBoundingClientRect();
-      const wrap = [...document.querySelectorAll(`${s} .wrap *`)];
-      return Math.max(...wrap.map((el) => el.getBoundingClientRect().bottom)) <= section.bottom;
+  const heights = await page.evaluate(() =>
+    ['#trust', '#boxes'].map((s) => document.querySelector(s)!.getBoundingClientRect().height),
+  );
+  expect(heights).toEqual([900, 900]);
+});
+
+/** Short and tall desktops, an upright tablet and a phone: no layout may assume a ~900px screen. */
+const SIZES = [
+  [1280, 600],
+  [1280, 650],
+  [1366, 657],
+  [1440, 700],
+  [1440, 900],
+  [1920, 960],
+  [768, 1024],
+  [390, 844],
+] as const;
+
+test('never overlaps its blocks or spills out of its section, at any height', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await walk(page);
+    const faults = await page.evaluate(() => {
+      const parts: Record<string, string> = {
+        trust: '.trust__head, .trust__promises li, .trust__picture',
+        boxes: '.boxes__head, .boxes__frame',
+        closing: 'h2, .closing__text, a, .closing__phone',
+      };
+      return Object.entries(parts).flatMap(([id, selector]) => {
+        const section = document.getElementById(id)!.getBoundingClientRect();
+        const boxes = [...document.querySelectorAll(`#${id} :is(${selector})`)].map((el) => ({
+          name: `${el.tagName}.${el.getAttribute('class') ?? ''}`,
+          r: el.getBoundingClientRect(),
+        }));
+        const spills = boxes
+          .filter(({ r }) => r.top < section.top - 1 || r.bottom > section.bottom + 1)
+          .map(({ name }) => `${id}: ${name} spills`);
+        const overlaps = boxes.flatMap((a, i) =>
+          boxes
+            .slice(i + 1)
+            .filter(
+              (b) =>
+                Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 &&
+                Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1,
+            )
+            .map((b) => `${id}: ${a.name} over ${b.name}`),
+        );
+        return [...spills, ...overlaps];
+      });
     });
-    return {
-      trust: h('#trust'),
-      boxes: h('#boxes'),
-      close: Math.round(h('#closing') + h('footer')),
-      h2Clear: h2Top >= headerBottom,
-      fits,
-    };
-  });
-  expect(heights).toEqual({
-    trust: 900,
-    boxes: 900,
-    close: 900,
-    h2Clear: true,
-    fits: [true, true, true],
-  });
+    expect(faults, `${width}x${height}`).toEqual([]);
+  }
+});
+
+test('never crops the glove picture', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const width of [1440, 1024, 900, 768, 640, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await walk(page);
+    const ratio = await page.locator('#trust img').evaluate((i: HTMLImageElement) => {
+      const r = i.getBoundingClientRect();
+      return r.width / r.height / (i.naturalWidth / i.naturalHeight);
+    });
+    expect(ratio, `${width}px`).toBeCloseTo(1, 2);
+  }
+});
+
+test('groups the trust lead with its list and sizes the close to its content', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const [width, height] of [
+    [1440, 900],
+    [768, 1024],
+    [390, 844],
+    [320, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await walk(page);
+    const gaps = await page.evaluate(() => {
+      const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return {
+        lead: rect('#trust ul').top - rect('#trust .trust__head p').bottom,
+        above: rect('#closing h2').top - rect('#closing').top,
+        below: rect('#closing').bottom - rect('#closing .closing__phone').bottom,
+      };
+    });
+    expect(gaps.lead, `${width}px lead to list`).toBeLessThanOrEqual(64);
+    expect(Math.abs(gaps.above - gaps.below), `${width}px even padding`).toBeLessThanOrEqual(2);
+    expect(gaps.below, `${width}px no blank band`).toBeLessThanOrEqual(97);
+  }
+});
+
+test('sets the closing heading on the h1 scale and one lead size across sections', async ({
+  page,
+}) => {
+  await open(page);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const size = (selector: string) =>
+      page.locator(selector).evaluate((el) => getComputedStyle(el).fontSize);
+    expect(await size('#closing h2'), `${width}px`).toBe(await size('h1'));
+    const lead = await size('#trust .trust__head p');
+    expect(await size('#boxes .boxes__head p'), `${width}px`).toBe(lead);
+    expect(await size('#closing .closing__text'), `${width}px`).toBe(lead);
+  }
+});
+
+test('keeps the closing heading below the header at the page end of a 320x640 phone', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page);
+  await walk(page);
+  const clear = await page.evaluate(
+    () =>
+      document.querySelector('#closing h2')!.getBoundingClientRect().top -
+      document.querySelector('header')!.getBoundingClientRect().bottom,
+  );
+  expect(clear).toBeGreaterThanOrEqual(0);
 });
 
 test('keeps the closing button and phone clear of the action bar at the page end', async ({

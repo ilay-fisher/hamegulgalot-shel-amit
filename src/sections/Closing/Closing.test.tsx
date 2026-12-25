@@ -1,4 +1,5 @@
 /** R4, R7 §6, D7: the closing call to action and the phone number. */
+import { readFileSync } from 'node:fs';
 import { fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copy } from '../../content/copy';
@@ -45,5 +46,13 @@ describe('Closing', () => {
     link.addEventListener('click', (e) => e.preventDefault());
     fireEvent.click(link);
     expect(info).toHaveBeenCalledWith('[megulgalot:cta]', 'cta_click', { placement: 'closing' });
+  });
+
+  it('carries no class that its stylesheet does not style', () => {
+    const css = readFileSync('src/sections/Closing/Closing.css', 'utf8');
+    const own = [...section().querySelectorAll('[class]')]
+      .flatMap((el) => [...el.classList])
+      .filter((c) => /^(trust|boxes|closing)/.test(c));
+    expect(own.filter((c) => !css.includes(`.${c}`))).toEqual([]);
   });
 });

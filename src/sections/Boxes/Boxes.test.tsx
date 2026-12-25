@@ -1,4 +1,5 @@
 /** R7 §5, D18: the packed boxes, three real pictures and the one line of copy. */
+import { readFileSync } from 'node:fs';
 import { render, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { copy } from '../../content/copy';
@@ -27,5 +28,13 @@ describe('Boxes', () => {
       copy.alts.singleBox,
     ]);
     expect(el.querySelector('figcaption')).toBeNull();
+  });
+
+  it('carries no class that its stylesheet does not style', () => {
+    const css = readFileSync('src/sections/Boxes/Boxes.css', 'utf8');
+    const own = [...section().querySelectorAll('[class]')]
+      .flatMap((el) => [...el.classList])
+      .filter((c) => /^(trust|boxes|closing)/.test(c));
+    expect(own.filter((c) => !css.includes(`.${c}`))).toEqual([]);
   });
 });

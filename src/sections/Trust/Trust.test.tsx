@@ -1,4 +1,5 @@
 /** R3, R7 §3, D16, D18: the trust statement says exactly the copy and shows the glove picture. */
+import { readFileSync } from 'node:fs';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { copy } from '../../content/copy';
@@ -33,5 +34,13 @@ describe('Trust', () => {
       screen.getByRole('img', { name: copy.alts.glove }),
     ]);
     expect(el.querySelector('svg, [data-icon], figcaption')).toBeNull();
+  });
+
+  it('carries no class that its stylesheet does not style', () => {
+    const css = readFileSync('src/sections/Trust/Trust.css', 'utf8');
+    const own = [...section().querySelectorAll('[class]')]
+      .flatMap((el) => [...el.classList])
+      .filter((c) => /^(trust|boxes|closing)/.test(c));
+    expect(own.filter((c) => !css.includes(`.${c}`))).toEqual([]);
   });
 });
