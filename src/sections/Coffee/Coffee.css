@@ -38,6 +38,11 @@ main > #coffee.section > .wrap {
 @media (max-width: 639px), (max-width: 900px) and (orientation: portrait) {
   main > #coffee.section > .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
   #coffee .coffee__picture { justify-content: center; }
+  /* the words sit above, so their height (two or three lines and the gap) comes off the cap too */
+  #coffee .coffee__frame {
+    width: min(100%, calc((100vh - var(--nav) - var(--bar) - 12rem) * 0.8));
+    width: min(100%, calc((100svh - var(--nav) - var(--bar) - 12rem) * 0.8));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #coffee img,
