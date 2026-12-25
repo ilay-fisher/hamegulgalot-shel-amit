@@ -55,7 +55,15 @@ describe('Process', () => {
     expect(video).toHaveAttribute('poster', publicUrl(media.process.poster!));
     expect(video).not.toHaveAttribute('autoplay');
     expect(video).not.toHaveAttribute('loop');
-    expect(screen.getByRole('img', { name: copy.alts.process })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: copy.alts.processStill })).toBeInTheDocument();
+    expect(section().querySelector('.process__still')).toHaveAttribute(
+      'src',
+      publicUrl(media.process.poster!),
+    );
+    expect(section().querySelector('.process__slice img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('process-slice'),
+    );
   });
 
   it.each([
@@ -65,7 +73,7 @@ describe('Process', () => {
     stubMedia(query);
     render(<Process />);
     expect(section().querySelector('video')).toBeNull();
-    const picture = screen.getByRole('img', { name: copy.alts.process });
+    const picture = screen.getByRole('img', { name: copy.alts.processStill });
     expect(picture.querySelector('img')).toHaveAttribute('src', publicUrl(media.process.poster!));
     expect(section()).not.toHaveAttribute('data-step');
     for (const li of screen.getAllByRole('listitem')) expect(li).not.toHaveAttribute('data-active');
@@ -78,7 +86,7 @@ describe('Process', () => {
     render(<Process />);
     fireEvent.error(section().querySelector('source:last-of-type')!);
     expect(section().querySelector('video')).toBeNull();
-    expect(screen.getByRole('img', { name: copy.alts.process })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: copy.alts.processStill })).toBeInTheDocument();
     expect(spy).toHaveBeenCalled();
   });
 });
