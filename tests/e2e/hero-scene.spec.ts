@@ -36,8 +36,8 @@ test('@gl-heavy draws the roll: dark dough and pale cream on a clear canvas', as
   for (let i = 0; i < data.length; i += info.channels) {
     const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
     if (r < 90 && g < 70) dark++;
-    // Warmer and more saturated than the page ground (#f4efe5).
-    if (r > 180 && g > 140 && r - b > 38 && r - b < 110) cream++;
+    // Pale ivory: warmer than the page ground (#f4efe5, red minus blue 15).
+    if (r > 180 && g > 140 && r - b > 24 && r - b < 110) cream++;
   }
   const total = info.width * info.height;
   expect(dark / total).toBeGreaterThan(0.04);
@@ -142,7 +142,7 @@ test('@gl-heavy falls back to the still when the context is lost, with no consol
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
   // Only the app's own reports of the loss: nothing from three.js or the browser about it.
-  expect(warnings.slice(before).filter((w) => !/\[(rollscene|hero)\]/.test(w))).toEqual([]);
+  expect(warnings.slice(before).filter((w) => !/\[megulgalot:(rollscene|hero)\]/.test(w))).toEqual([]);
 });
 
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {

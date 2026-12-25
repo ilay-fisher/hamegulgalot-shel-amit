@@ -21,6 +21,25 @@
 .hero__media.hero-visual {
   background: transparent;
 }
+/* While the scene gets ready the box rests: a faint warm shape where the slice will land. */
+.hero-visual::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 14%;
+  aspect-ratio: 2.6;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--p-surface);
+  opacity: 0.55;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.hero-visual[data-hero-visual='scene']::before {
+  opacity: 0;
+}
+.hero-visual[data-hero-visual='still']::before {
+  content: none;
+}
 .hero-visual canvas {
   position: absolute;
   inset: 0;
@@ -33,9 +52,10 @@
 .hero-visual__toggle {
   position: absolute;
   z-index: 1;
-  /* At the top: on a phone the foot of the picture can sit under the action bar. */
-  inset-block-start: 0;
-  inset-inline-end: 0;
+  /* At the top: on a phone the foot of the picture can sit under the action bar. Inset, so the
+     focus ring is not cut by the frame's rounded, clipping box. */
+  inset-block-start: var(--s-2);
+  inset-inline-end: var(--s-2);
   display: grid;
   place-items: center;
   width: 44px;
@@ -110,6 +130,8 @@
     justify-content: center;
   }
   .hero__media.hero-visual > picture > img {
+    /* The kit pins the picture to the box's corner; in the flow it can be centred. */
+    position: static;
     width: auto;
     max-width: 100%;
     height: 100%;
@@ -124,6 +146,26 @@
   .hero__text > .btn-row {
     margin-top: var(--s-5);
     gap: var(--s-1);
+  }
+}
+
+/* A short phone (320x640, 375x667): tighter rows, so the whole visual fits above the action bar. */
+@media (max-width: 639px) and (max-height: 700px) {
+  main > section.hero.hero--split {
+    padding-block-start: 80px;
+  }
+  .hero__text > * + * {
+    margin-top: var(--s-2);
+  }
+  .hero__text > .btn-row {
+    margin-top: var(--s-3);
+  }
+  .hero__frame,
+  .hero__frame > .hero__media {
+    min-height: 140px;
+  }
+  .hero__frame {
+    margin-top: var(--s-2);
   }
 }
 
@@ -149,7 +191,8 @@ html.m-enter:not(.reduce-motion) [data-enter] .hero__media img {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-visual__toggle {
+  .hero-visual__toggle,
+  .hero-visual::before {
     transition: none;
   }
   html.m-enter [data-enter] .hero__text > *,

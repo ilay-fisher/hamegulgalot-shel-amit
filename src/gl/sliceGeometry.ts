@@ -8,7 +8,7 @@ import { rng } from './rng';
 import { HALF_HEIGHT, HALF_WIDTH, outlinePoints } from './spiral';
 
 /** Thickness of the slice. */
-export const THICKNESS = 0.92;
+export const THICKNESS = 1.3;
 /** Planar UVs cover this half size, a little more than the oval, so the rough edge stays inside. */
 export const UV_HALF_WIDTH = HALF_WIDTH * 1.04;
 /** See {@link UV_HALF_WIDTH}. */

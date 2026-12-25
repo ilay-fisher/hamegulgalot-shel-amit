@@ -37,3 +37,23 @@ export function isWebGLAvailable(): boolean {
     return false;
   }
 }
+
+/** The whole scroll-linked turn, in radians. */
+const SCROLL_TURN = 1.4;
+
+/**
+ * Turn of the slice for a scroll progress of 0 to 1. Front-loaded, so it is seen while the slice is
+ * still well on screen (about 30 degrees a quarter of the way).
+ */
+export function scrollYaw(progress: number): number {
+  const p = Math.min(1, Math.max(0, progress));
+  return SCROLL_TURN * (1 - (1 - p) ** 1.6);
+}
+
+/**
+ * Width in pixels of the painted cut face. Below the desktop breakpoint the slice is never wider than
+ * this on screen at the capped DPR, and the smaller canvas paints and uploads several times faster.
+ */
+export function faceTextureWidth(viewportWidth: number): number {
+  return viewportWidth < 1024 ? 768 : 1280;
+}

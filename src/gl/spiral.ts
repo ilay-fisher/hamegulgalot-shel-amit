@@ -1,6 +1,6 @@
 /**
- * The shape of one slice, as pure 2D math: the elongated oval outline (a little flatter underneath,
- * like the slices in the photographs) and the dough spiral seen on the cut face. Layers keep a
+ * The shape of one slice, as pure 2D math: the elongated oval outline (flatter and shallower
+ * underneath, like the slices in the photographs) and the dough spiral seen on the cut face. Layers keep a
  * constant thickness, as a rolled sheet does, so each turn is inset by the same distance instead of
  * being scaled down. No three.js and no DOM here.
  */
@@ -27,14 +27,18 @@ const HOOK_SHARE = 0.1;
 const HOOK_DEPTH = 0.14;
 /** Extra inset along the long axis: the ends of a real roll hold a little more cream. */
 const END_FACTOR = 1.45;
+/** Depth of the underside against the top: a slice rests on its flat side. */
+const BOTTOM = 0.9;
+/** How far hand rolling moves the sheet in or out, which makes the cream bands uneven. */
+const BAND_WOBBLE = 0.08;
 
 const superellipse = (angle: number, a: number, b: number): Point => {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
-  const n = s >= 0 ? 2.3 : 2.9;
+  const n = s >= 0 ? 2.3 : 3.5;
   return {
     x: a * Math.sign(c) * Math.abs(c) ** (2 / n),
-    y: b * Math.sign(s) * Math.abs(s) ** (2 / n),
+    y: b * (s >= 0 ? 1 : BOTTOM) * Math.sign(s) * Math.abs(s) ** (2 / n),
   };
 };
 
@@ -67,7 +71,7 @@ export function spiralPoints(count: number, seed = 23): Point[] {
     const t = i / (count - 1);
     const angle = t * TURNS * Math.PI * 2;
     const hook = HOOK_DEPTH * Math.max(0, (t - (1 - HOOK_SHARE)) / HOOK_SHARE) ** 2;
-    const inset = INSET_START + (INSET_END - INSET_START) * t + 0.03 * noise(angle * 0.7) * Math.min(1, t * 6) + hook;
+    const inset = INSET_START + (INSET_END - INSET_START) * t + BAND_WOBBLE * noise(angle * 0.73) * Math.min(1, t * 4) + hook;
     return superellipse(angle, HALF_WIDTH - inset * END_FACTOR, HALF_HEIGHT - inset);
   });
 }

@@ -9,7 +9,7 @@ describe('crumbCount', () => {
   it('scales down on small screens', () => {
     expect(crumbCount(360)).toBeLessThan(crumbCount(768));
     expect(crumbCount(768)).toBeLessThan(crumbCount(1440));
-    expect(crumbCount(1440)).toBeLessThanOrEqual(90);
+    expect(crumbCount(1440)).toBeLessThanOrEqual(140);
   });
 });
 

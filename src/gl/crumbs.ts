@@ -24,9 +24,9 @@ export interface Crumb {
 
 /** How many crumbs to draw for a viewport width (fewer on phones). */
 export function crumbCount(viewportWidth: number): number {
-  if (viewportWidth < 600) return 34;
-  if (viewportWidth < 1024) return 50;
-  return 72;
+  if (viewportWidth < 600) return 46;
+  if (viewportWidth < 1024) return 70;
+  return 110;
 }
 
 /** Places `count` crumbs. The same seed always gives the same cloud. */
@@ -34,13 +34,14 @@ export function layoutCrumbs(count: number, seed = 41): Crumb[] {
   const random = rng(seed);
   return Array.from({ length: count }, (_, i) => {
     const behind = i % 6 === 5;
-    const big = i % 11 === 0;
+    const big = i % 13 === 0;
     return {
       angle: (i / count) * Math.PI * 2 + random() * 0.5,
-      gap: behind ? -0.35 + random() * 0.3 : 0.24 + random() ** 1.4 * 0.62,
+      // Most crumbs hug the roll; a few stray further out.
+      gap: behind ? -0.35 + random() * 0.3 : 0.1 + random() ** 2.4 * 0.72,
       z: behind ? -1.6 + random() * 0.5 : (random() - 0.5) * 1.6,
-      size: big ? 0.11 + random() * 0.04 : 0.03 + random() ** 2 * 0.06,
-      cream: i % 4 === 1,
+      size: big ? 0.08 + random() * 0.035 : 0.028 + random() ** 2 * 0.032,
+      cream: i % 9 === 4,
       phase: random() * Math.PI * 2,
       speed: 0.045 + random() * 0.07,
     };

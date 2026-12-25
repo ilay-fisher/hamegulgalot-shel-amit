@@ -1,8 +1,8 @@
 /**
  * The hero's picture (DECISIONS D2, D18, D19): the WebGL roll, or the still of one box under reduced
  * motion, without WebGL2 and after a context loss. The scene is a lazy chunk; this component links it
- * to the hero's scroll progress and owns the pause button. The box has the same size in every state,
- * so nothing shifts when the canvas appears.
+ * to the scroll and owns the pause button, which appears with the drawn slice. The box has the same
+ * size in every state and rests quietly while the scene loads, so nothing shifts or swaps.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Photo } from '../../components/Photo/Photo';
@@ -29,6 +29,7 @@ export function HeroVisual() {
   const webgl2 = useMemo(() => !reduced && isWebGLAvailable(), [reduced]);
   const [failure, setFailure] = useState<HeroFailure | null>(null);
   const [scene, setScene] = useState<RollScene | null>(null);
+  const [drawn, setDrawn] = useState(false);
   const [paused, setPaused] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const { mode, reason } = decideHeroMode({ reducedMotion: reduced, webgl2, failure });
@@ -45,14 +46,17 @@ export function HeroVisual() {
     let created: RollScene | null = null;
     const mounted = performance.now();
     loadScene().then(
-      ({ createRollScene }) => {
+      async ({ createRollScene }) => {
         if (cancelled || !box.current) return;
-        created = createRollScene({
+        const made = await createRollScene({
           container: box.current,
           enterDelayMs: Math.max(0, ENTER_AFTER_MS - (performance.now() - mounted)),
+          isCancelled: () => cancelled,
+          onFirstFrame: () => setDrawn(true),
           onContextLost: () => setFailure('context-lost'),
         });
-        if (created) setScene(created);
+        if (cancelled) made?.dispose();
+        else if (made) setScene((created = made));
         else setFailure('context-failed');
       },
       () => {
@@ -63,18 +67,20 @@ export function HeroVisual() {
       cancelled = true;
       created?.dispose();
       setScene(null);
+      setDrawn(false);
     };
   }, [mode]);
 
-  // Scroll progress through the hero turns the slice and spreads the crumbs. No pinning.
+  // Scroll turns the slice and spreads the crumbs, over the stretch in which the visual is still
+  // mostly on screen: from the top of the page until half of it has left. No pinning.
   useEffect(() => {
-    const section = box.current?.closest('section');
-    if (!scene || !section) return;
+    const visual = box.current;
+    if (!scene || !visual) return;
     const proxy = { progress: 0 };
     const tween = gsap.to(proxy, {
       progress: 1,
       ease: 'none',
-      scrollTrigger: { trigger: section, start: 'top top', end: 'bottom 25%', scrub: true },
+      scrollTrigger: { trigger: visual, start: 0, end: 'center top', scrub: true },
       onUpdate: () => scene.setScroll(proxy.progress),
     });
     return () => {
@@ -92,14 +98,15 @@ export function HeroVisual() {
     scene.setIdle(slot === 'hero-roll');
   }, [scene, paused]);
 
-  const state = mode === 'still' ? 'still' : scene ? 'scene' : 'loading';
+  const state = mode === 'still' ? 'still' : drawn ? 'scene' : 'loading';
 
   return (
     <div ref={box} className="hero__media hero-visual" data-hero-visual={state}>
       {mode === 'still' ? (
         <Photo id="box-top" priority sizes="(max-width: 1023px) 100vw, 640px" />
       ) : (
-        scene && (
+        scene &&
+        drawn && (
           <button
             type="button"
             className="hero-visual__toggle"
