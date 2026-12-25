@@ -258,13 +258,19 @@ test('centres Trust and Boxes in a landscape screen instead of leaving a band be
     const drift = await page.evaluate(() =>
       ['trust', 'boxes'].map((id) => {
         const section = document.getElementById(id)!.getBoundingClientRect();
-        const wrap = document.querySelector(`#${id} .wrap`)!.getBoundingClientRect();
+        // The content itself, not the wrap: a stretched wrap would hide a band inside it.
+        const parts = [...document.querySelectorAll(`#${id} .wrap > *`)].map((el) =>
+          el.getBoundingClientRect(),
+        );
         const header = document.querySelector('header')!.getBoundingClientRect().height;
-        // Free space between the header and the content, against the free space under it.
-        return Math.abs(wrap.top - section.top - header - (section.bottom - wrap.bottom));
+        const bar = document.querySelector('.actionbar')?.getBoundingClientRect().height ?? 0;
+        const above = Math.min(...parts.map((r) => r.top)) - section.top - header;
+        const below = section.bottom - bar - Math.max(...parts.map((r) => r.bottom));
+        // The kit's own paddings differ by up to 47px once header and action bar are taken off.
+        return Math.abs(above - below);
       }),
     );
-    for (const d of drift) expect(d, `${width}x${height}`).toBeLessThanOrEqual(32);
+    for (const d of drift) expect(d, `${width}x${height}`).toBeLessThanOrEqual(48);
   }
 });
 
