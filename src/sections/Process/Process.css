@@ -76,7 +76,13 @@ main > #process.section.is-live > .wrap {
     grid-template-areas: 'media' 'words';
     gap: var(--s-5);
   }
-  #process .process__media { aspect-ratio: 4 / 5; height: auto; width: 100%; max-width: 520px; justify-self: center; }
+  /* still layout: across the column, but no taller than the screen (never under 260px wide) */
+  #process .process__media {
+    aspect-ratio: 4 / 5;
+    height: auto;
+    width: min(100%, 520px, max(260px, calc((100svh - var(--nav) - var(--bar)) * 0.8)));
+    justify-self: center;
+  }
   #process .process__words,
   #process.is-live .process__words { justify-content: flex-start; gap: var(--s-4); }
   #process.is-live .process__steps h3 { font-size: var(--t-h3); }
@@ -96,6 +102,8 @@ main > #process.section.is-live > .wrap {
   }
   #process.is-live .process__stage { grid-template-rows: minmax(0, 1fr) auto; }
   /* the box keeps the pictures' own 4:5, so no step's subject is cut off */
-  #process.is-live .process__media { width: auto; height: 100%; max-width: 100%; }
+  /* as tall as the row allows, but never taller than 4:5 of the column (cqw is the stage's width) */
+  #process.is-live .process__stage { container-type: inline-size; }
+  #process.is-live .process__media { width: auto; height: min(100%, 125cqw); align-self: center; justify-self: center; }
   main > #process.section.is-live > .wrap { gap: var(--s-4); padding-block: calc(var(--nav) + var(--s-3)) calc(var(--bar) + var(--s-3)); }
 }

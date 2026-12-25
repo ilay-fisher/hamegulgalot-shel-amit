@@ -1,8 +1,16 @@
 /** Whether the screen is tall enough to hold the sticky stage. */
 import { useEffect, useState } from 'react';
 
-/** Under this height (a phone turned sideways) the section is laid out still. */
-const SHORT = '(max-height: 559px)';
+/**
+ * The rule: the stage holds only on a screen at least 560px tall, and at least 640px tall where the
+ * picture sits above the words (the same widths as the stacked layout in Process.css). Anything shorter,
+ * a phone on its side included, is laid out still, so the picture is never squeezed into a strip.
+ */
+const SHORT = [
+  '(max-height: 559px)',
+  '(max-width: 639px) and (max-height: 639px)',
+  '(max-width: 900px) and (orientation: portrait) and (max-height: 639px)',
+].join(', ');
 
 const tooShort = () => typeof window.matchMedia === 'function' && window.matchMedia(SHORT).matches;
 
