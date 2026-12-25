@@ -2,6 +2,7 @@
 /** The processed media: every manifest entry exists on disk, comes from input/ and has COPY.md alt text. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 interface Entry {
@@ -42,6 +43,26 @@ describe('public/media/manifest.json', () => {
         expect(e.files.filter((f) => f.type === type), `${id} ${type}`).toHaveLength(2);
       }
     }
+  });
+
+  it('gives the top-down single boxes their own alt text', () => {
+    for (const id of ['box-top', 'box-top-2']) {
+      expect(manifest[id]!.alt, id).toBe('מגולגלות מסודרות בקופסה שקופה');
+    }
+  });
+
+  it.each(['boxes-1', 'boxes-2'])('%s is as bright and warm as its neighbours', async (id) => {
+    const mean = async (entry: string) => {
+      const jpg = manifest[entry]!.files.filter((f) => f.type === 'image/jpeg').at(-1)!;
+      const [r, g, b] = (await sharp(join(root, 'public', jpg.src)).stats()).channels;
+      return {
+        lum: 0.2126 * r!.mean + 0.7152 * g!.mean + 0.0722 * b!.mean,
+        warmth: r!.mean / b!.mean,
+      };
+    };
+    const [box, coffee] = await Promise.all([mean(id), mean('coffee-1')]);
+    expect(box.lum).toBeGreaterThan(coffee.lum * 0.85);
+    expect(box.warmth).toBeGreaterThan(1.4);
   });
 
   it('ships the video muted-ready as MP4 and WebM with a poster', () => {
