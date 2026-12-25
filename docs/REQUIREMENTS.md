@@ -16,8 +16,8 @@ Each requirement has testable acceptance criteria. `OPEN` marks a gap that only 
 - Only real photos and video from `input/` are used, graded and cropped to one look (D4). No stock or AI images.
 
 ## R3 — Trust statement (exact wording)
-- A dedicated section states: home preparation with strict hygiene; all products are בד״ץ and חלב ישראל; a kosher kitchen. The wording is the one in `docs/COPY.md` §3 and nothing stronger (no certificate, no supervising body named, no logo).
-- The short form "מטבח כשר · כל המוצרים בד״ץ · חלב ישראל" is visible on the first screen.
+- A dedicated section states: home preparation with strict hygiene; all raw ingredients are under בד״ץ supervision (D16), חלב ישראל; a kosher kitchen. The wording is the one in `docs/COPY.md` §3 and nothing stronger (no certificate, no supervising body named, no logo).
+- The short form "מטבח כשר · כל חומרי הגלם בהשגחת בד״ץ · חלב ישראל" is visible on the first screen.
 
 ## R4 — WhatsApp call to action
 - Every CTA links to `https://wa.me/972556644586?text=<prefilled Hebrew message from COPY.md>`, opens in a new tab with `rel="noopener"`.

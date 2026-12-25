@@ -78,3 +78,8 @@ Each entry gives the choice, the alternatives that were considered and the reaso
 **Choice:** Each section that a nav or hero anchor points to has `tabindex="-1"` and receives programmatic focus after the scroll, so the next Tab continues inside that section. The section itself shows no focus ring. The taste gate's `focus-ring` finding on `main > section[tabindex="-1"]` is waived with the reason "programmatic focus target, DECISIONS D15". Section builders (WS2, WS3) keep the attribute.
 **Alternatives:** A visible ring around the whole section (a screen-sized outline after every nav click); leaving focus on the link (the next Tab then skips the section the visitor asked for, the defect found in verification round 1).
 **Why:** A container that is focused only by script and is not in the tab order is not an interactive control; WCAG 2.4.7 concerns keyboard-operable controls, and every real control keeps its 2px ring. This is the single exception to D13's rule that focus findings are fixed, not waived.
+
+## D16 — Kosher wording (owner's answer, 2026-12-25)
+**Choice:** "כל חומרי הגלם בהשגחת בד״ץ" everywhere the site spoke of בד״ץ: the hero fact line, the trust item and the meta description.
+**Alternatives:** The first wording, "כל המוצרים בד״ץ".
+**Why:** The Hebrew reviewer warned that the first wording can be read as the finished rolls being certified. The owner chose the wording that states what is true: the ingredients are supervised. No certificate, logo or supervising body is named.

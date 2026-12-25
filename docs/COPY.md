@@ -6,7 +6,7 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 
 ## Meta
 - title: `המגולגלות של עמית | מגולגלות שוקולד במילוי קרם קינדר`
-- description: `מגולגלות שוקולד במילוי קרם קינדר, בעבודת יד מהמטבח הביתי. מטבח כשר, כל המוצרים בד״ץ, חלב ישראל. מזמינים בוואטסאפ.`
+- description: `מגולגלות שוקולד במילוי קרם קינדר, בעבודת יד מהמטבח הביתי. מטבח כשר, כל חומרי הגלם בהשגחת בד״ץ, חלב ישראל. מזמינים בוואטסאפ.`
 
 ## Navigation
 - brand: `המגולגלות של עמית`
@@ -22,7 +22,7 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 ## §1 Hero
 - h1: `המגולגלות של עמית`
 - lead: `מגולגלות שוקולד במילוי קרם קינדר. בעבודת יד, מהמטבח הביתי.`
-- fact line: `מטבח כשר · כל המוצרים בד״ץ · חלב ישראל`
+- fact line: `מטבח כשר · כל חומרי הגלם בהשגחת בד״ץ · חלב ישראל`
 - CTA: `להזמנה בוואטסאפ`
 - second action (text link): `איך זה נעשה`
 
@@ -36,7 +36,7 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - h2: `ביתי, מוקפד, כשר`
 - lead: `הכנה ביתית תוך הקפדה על היגיינה.`
 - item 1: `מטבח כשר`
-- item 2: `כל המוצרים בד״ץ`
+- item 2: `כל חומרי הגלם בהשגחת בד״ץ`
 - item 3: `חלב ישראל`
 
 ## §4 Next to coffee
@@ -69,13 +69,13 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - glove: `יד בכפפה מחזיקה פרוסת מגולגלת מעל קרש חיתוך`
 
 ## Facts taken from the owner's message (exact)
-- Site name; "הכנה ביתית תוך הקפדה על היגיינה"; "כל המוצרים בד״ץ"; "חלב ישראל"; "מטבח כשר"; WhatsApp 055-6644586; the product is chocolate Kinder rolls.
+- Site name; "הכנה ביתית תוך הקפדה על היגיינה"; "כל חומרי הגלם בהשגחת בד״ץ" (owner's second wording, D16); "חלב ישראל"; "מטבח כשר"; WhatsApp 055-6644586; the product is chocolate Kinder rolls.
 
 ## Facts read from the photos and videos, to be confirmed by the owner (OPEN-1)
 - The filling is called "קרם קינדר" on the site.
 - The dough is described as "בצק שוקולד כהה".
 - The boxes are closed and transparent with a "Hand Made" sticker (visible in the photos). The glove photo is shown, but no sentence claims a working practice.
-- "כל המוצרים בד״ץ" is the owner's exact wording and is kept. The reviewer notes customers may read it as the finished rolls being certified, and will ask which בד״ץ; if the owner means the ingredients, the clearer wording is "כל חומרי הגלם בהשגחת בד״ץ".
+- Kosher wording: on 2026-12-25 the owner chose "כל חומרי הגלם בהשגחת בד״ץ" over the first wording "כל המוצרים בד״ץ" (D16). It says the ingredients are supervised, not that the finished rolls carry a certificate.
 - "Kinder" is a trademark; the owner confirms the filling really is a Kinder product.
 - "ליד הקפה" pairing (two photos show the rolls beside coffee).
 
