@@ -1,0 +1,45 @@
+/*
+ * Design tokens. Palette, type and radius come from the design-taste deal (docs/DESIGN.md); they
+ * override the variables of public/assets/system.css, which supplies the spacing scale (--s-*), type
+ * sizes (--t-*) and radii (--r-*, set by <html data-radius="soft">). Springs and durations are ported
+ * from ilay-fisher-portfolio src/styles/tokens.css and generated from src/lib/spring.ts.
+ */
+:root {
+  color-scheme: light;
+
+  /* palette "limewash-ochre": cream ground, cocoa ink, the wooden-board ochre as the only accent */
+  --p-bg: #f4efe5;
+  --p-surface: #e7dfcf;
+  --p-ink: #29251e;
+  --p-muted: #675e51;
+  --p-accent: #8c6418;
+  --p-accent-ink: #ffffff;
+  --p-action: #8c6418;
+  --p-action-ink: #ffffff;
+  --p-inv-bg: #29251e;
+  --p-inv-surface: #35312a;
+  --p-inv-ink: #f4efe5;
+  --p-inv-muted: #a09b92;
+  --p-inv-accent: #f4efe5;
+  --p-inv-accent-ink: #29251e;
+  --p-inv-action: #f4efe5;
+  --p-inv-action-ink: #29251e;
+
+  /* type: Hebrew-capable, self-hosted. Hebrew takes no negative tracking. */
+  --font-display: 'Frank Ruhl Libre Variable', serif;
+  --font-text: 'Assistant Variable', sans-serif;
+  --display-weight: 500;
+  --display-tracking: 0em;
+  --display-tracking-xl: 0em;
+  --ly-scale: 1;
+
+  /* motion: the two shared springs, plus plain eases for colour and opacity */
+  --spring-soft: linear(0, 0.042, 0.146, 0.284, 0.434, 0.579, 0.711, 0.823, 0.912, 0.98, 1.027, 1.056, 1.072, 1.077, 1.074, 1.066, 1.056, 1.044, 1.033, 1.023, 1.014, 1.007, 1.002, 0.998, 0.996, 0.995, 0.994, 1);
+  --spring-soft-dur: 880ms;
+  --spring-snappy: linear(0, 0.039, 0.135, 0.264, 0.404, 0.543, 0.67, 0.779, 0.87, 0.94, 0.992, 1.028, 1.05, 1.061, 1.064, 1.062, 1.055, 1.047, 1.038, 1.029, 1.021, 1.014, 1.008, 1.004, 1, 0.998, 0.997, 1);
+  --spring-snappy-dur: 350ms;
+  --dur-fast: 120ms;
+  --dur-base: 240ms;
+  --dur-slow: 520ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

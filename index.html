@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-type="product" data-radius="soft" data-buttons="pill">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>המגולגלות של עמית | מגולגלות שוקולד במילוי קרם קינדר</title>
+    <meta name="description" content="מגולגלות שוקולד במילוי קרם קינדר, בעבודת יד מהמטבח הביתי. מטבח כשר, כל המוצרים בד״ץ, חלב ישראל. מזמינים בוואטסאפ." />
+    <meta name="page-type" content="product" />
+    <meta name="site-kind" content="other" />
+    <meta name="theme-color" content="#f4efe5" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="המגולגלות של עמית | מגולגלות שוקולד במילוי קרם קינדר" />
+    <meta property="og:description" content="מגולגלות שוקולד במילוי קרם קינדר, בעבודת יד מהמטבח הביתי. מטבח כשר, כל המוצרים בד״ץ, חלב ישראל. מזמינים בוואטסאפ." />
+    <!-- Favicon, og:image and canonical are added at the polish stage (WS4). -->
+    <link rel="icon" href="data:," />
+    <!-- The design-taste-frontend kit, unedited. Project tokens override its palette (src/styles). -->
+    <link rel="stylesheet" href="/assets/system.css" />
+    <link rel="stylesheet" href="/assets/layout/layout.css" />
+    <script>
+      // `js` lets reveals start hidden and `m-enter` plays the hero entrance once. Both are left off
+      // under reduced motion; `js` is removed again if the app has not booted after 4 s.
+      (function () {
+        var r = document.documentElement;
+        r.classList.add('js');
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+          r.classList.add('reduce-motion');
+        else r.classList.add('m-enter');
+        setTimeout(function () {
+          if (!window.__appReady) r.classList.remove('js');
+        }, 4000);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

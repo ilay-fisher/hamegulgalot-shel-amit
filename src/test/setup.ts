@@ -4,7 +4,8 @@ import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 // jsdom has no matchMedia; GSAP's ScrollTrigger needs one at import time.
-if (typeof window.matchMedia !== 'function') {
+// Specs marked `@vitest-environment node` (they read files) have no window.
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   window.matchMedia = (query: string) =>
     ({
       matches: false,

@@ -1,0 +1,109 @@
+/* Project rules on top of the kit: RTL fixes, the two-row nav, the mobile action bar, press motion. */
+
+/* Height of the fixed header and of the action bar; system.css pads every section with them. */
+@media (max-width: 900px) {
+  :root { --nav: 96px; }
+}
+@media (max-width: 768px) {
+  :root { --bar: calc(64px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------------------------------------------------------------- skip link */
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--gut);
+  inset-block-start: var(--s-2);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--s-4);
+  border-radius: var(--r-btn);
+  background: var(--p-ink);
+  color: var(--p-bg);
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+main:focus { outline: none; }
+
+/* ---------------------------------------------------------------- nav: links, name, CTA */
+.site-nav .nav__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'links brand cta';
+  align-items: center;
+  gap: var(--s-4);
+}
+.site-nav .nav__links { display: flex; grid-area: links; justify-content: flex-start; }
+.site-nav .nav__logo { grid-area: brand; min-height: 44px; }
+.site-nav .nav__actions { display: flex; grid-area: cta; justify-self: end; }
+.site-nav .nav__link { align-self: center; height: 44px; }
+.site-nav .nav__link::before { transform-origin: left; }
+@media (max-width: 900px) {
+  .site-nav .nav__bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'brand cta' 'links links';
+    grid-template-rows: 48px 44px;
+    align-content: center;
+    gap: 0 var(--s-3);
+  }
+  .site-nav .nav__logo { justify-self: start; }
+  .site-nav .nav__links { justify-content: space-between; }
+  .site-nav .nav__link { padding-inline: 0; font-size: 15px; }
+  .site-nav .nav__link::before { left: 0; right: 0; }
+}
+@media (max-width: 768px) {
+  .site-nav.nav:not(.is-open) .nav__actions { display: none; }
+}
+
+/* ---------------------------------------------------------------- mobile action bar */
+.actionbar { display: none; }
+@media (max-width: 768px) {
+  .actionbar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 40;
+    display: flex;
+    padding: var(--s-2) var(--gut) calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
+    background: var(--p-bg);
+    border-top: 1px solid var(--line);
+  }
+  .actionbar > .btn { flex: 1; height: 48px; }
+}
+
+/* ---------------------------------------------------------------- RTL: arrows point the reading way */
+[dir='rtl'] .link::after { content: '\2190'; }
+[dir='rtl'] html[data-buttons='pill'] .btn--primary::after,
+html[dir='rtl'][data-buttons='pill'] .btn--primary::after { transform: scaleX(-1); }
+.link { min-height: 44px; }
+@media (hover: hover) and (pointer: fine) {
+  [dir='rtl'] .link:hover::after { transform: translateX(-3px); }
+  html[dir='rtl'][data-buttons='pill'] .btn:hover::after { transform: scaleX(-1) translateX(3px); }
+}
+
+/* ---------------------------------------------------------------- press: the snappy spring */
+.btn {
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    scale var(--spring-snappy-dur) var(--spring-snappy);
+}
+.btn:active { transform: none; scale: 0.965; }
+
+/* ---------------------------------------------------------------- section stubs */
+.steps { display: grid; gap: var(--s-5); margin-top: var(--s-6); }
+.facts { display: grid; gap: var(--s-3); margin-top: var(--s-6); font-weight: 600; }
+main > .section > .wrap > p { margin-top: var(--s-4); }
+main > .section > .wrap > .btn-row { margin-top: var(--s-6); }
+
+/* ---------------------------------------------------------------- footer */
+.site-footer { padding-block: var(--s-8) calc(var(--s-8) + var(--bar)); }
+.site-footer__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:active,
+  .link::after,
+  .nav__link::before { transition: none; scale: none; }
+}
+html.reduce-motion .btn:active { scale: none; }
