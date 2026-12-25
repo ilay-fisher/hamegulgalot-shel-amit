@@ -1,3 +1,63 @@
-/* Trust statement: stub layout, WS3 replaces it. */
-#trust > .wrap > p { margin-top: var(--s-4); }
-#trust .facts { display: grid; gap: var(--s-3); margin-top: var(--s-6); font-weight: 600; }
+/* Trust: words at the inline start, the glove picture at the end; the promises stand on the picture's
+   foot. One column under 900px. The ground and its colours come from .ground-inverse. */
+#trust .trust {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s-7);
+}
+
+#trust .trust__words {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-7);
+}
+#trust .trust__head { display: grid; gap: var(--s-4); }
+#trust .trust__lead { font-size: clamp(20px, 0.8vw + 16px, 28px); line-height: 1.4; text-wrap: balance; }
+
+/* The promises: big, calm lines of display type, each closed by one hairline. */
+#trust .trust__promises { list-style: none; margin: 0; padding: 0; }
+#trust .trust__promises li {
+  padding-block: var(--s-5);
+  border-block-start: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: clamp(28px, 2.6vw + 14px, 48px);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+#trust .trust__promises li:last-child { padding-block-end: 0; }
+
+/* A square box that grows with the words beside it, so the two columns share a top and a foot. */
+#trust .trust__picture {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+}
+#trust .trust__picture::before { content: ''; display: block; padding-block-start: 100%; }
+#trust .trust__picture picture { position: absolute; inset: 0; }
+#trust .trust__picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* the hand is at the picture's left edge: a narrower box cuts from the right */
+  object-position: 15% 50%;
+}
+
+/* Tablet, stacked: a shorter crop keeps the section near one screen; the glove stays whole. */
+@media (min-width: 640px) and (max-width: 899px) {
+  #trust .trust__picture::before { padding-block-start: 80%; }
+  #trust .trust__picture img { object-position: 50% 30%; }
+}
+@media (min-width: 900px) {
+  #trust .trust { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-8); }
+  #trust .trust__promises li { padding-block: var(--s-6); }
+  #trust .trust__promises li:last-child { padding-block-end: 0; }
+}
+
+/* At 900px and under the header is as tall as the section's top padding: give the heading air. */
+@media (max-width: 900px) {
+  main > section#trust { padding-block-start: calc(var(--nav) + var(--s-6)); }
+}

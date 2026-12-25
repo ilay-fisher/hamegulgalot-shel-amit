@@ -1,2 +1,61 @@
-/* Packed boxes: stub layout, WS3 replaces it. */
-#boxes > .wrap > p { margin-top: var(--s-4); }
+/* Packed boxes: the words and two small pictures in the start column, one tall picture at the end.
+   One column under 900px: words, the tall picture, then the small two side by side. */
+#boxes .boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas: 'head head' 'tall tall' 'a b';
+  align-content: start;
+  gap: var(--gutter);
+}
+#boxes .boxes__head { grid-area: head; display: grid; gap: var(--s-4); margin-block-end: var(--s-4); }
+#boxes .boxes__text { font-size: var(--t-lead); line-height: 1.5; max-width: 34ch; text-wrap: balance; }
+#boxes .boxes__tall { grid-area: tall; }
+#boxes .boxes__small-a { grid-area: a; }
+#boxes .boxes__small-b { grid-area: b; }
+
+#boxes .boxes__frame {
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  aspect-ratio: 3 / 4;
+}
+#boxes .boxes__tall .boxes__frame { aspect-ratio: 4 / 5; }
+#boxes picture,
+#boxes img { display: block; width: 100%; height: 100%; }
+#boxes img { object-fit: cover; }
+
+/* An upright tablet: the same stack with shorter crops, so it fills about one screen. */
+@media (min-width: 640px) and (max-width: 899px) {
+  #boxes .boxes__tall .boxes__frame { aspect-ratio: 16 / 11; }
+  #boxes .boxes__small-a .boxes__frame,
+  #boxes .boxes__small-b .boxes__frame { aspect-ratio: 1; }
+}
+@media (min-width: 900px) {
+  #boxes .boxes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: 'head head tall tall' 'a b tall tall';
+    grid-template-rows: auto auto;
+    column-gap: var(--gutter);
+  }
+  /* The small pair stands on the tall picture's foot. */
+  #boxes .boxes__small-a,
+  #boxes .boxes__small-b { align-self: end; }
+  #boxes .boxes__head { align-self: start; padding-inline-end: var(--s-7); }
+}
+/* One screen on a desktop: the grid takes the wrap's height and the tall picture fills it. */
+@media (min-width: 1280px) {
+  #boxes .boxes { grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+  #boxes .boxes__tall { min-height: 0; }
+  #boxes .boxes__tall .boxes__frame { height: 100%; aspect-ratio: auto; position: relative; }
+  #boxes .boxes__tall picture { position: absolute; inset: 0; }
+}
+
+/* Hover (taste rule 5): the photograph zooms inside its frame, on the snappy spring. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) #boxes img { transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
+  html:not(.reduce-motion) #boxes .boxes__frame:hover img { transform: scale(1.03); }
+}
+
+/* At 900px and under the header is as tall as the section's top padding: give the heading air. */
+@media (max-width: 900px) {
+  main > section#boxes { padding-block-start: calc(var(--nav) + var(--s-6)); }
+}
