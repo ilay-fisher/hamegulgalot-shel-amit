@@ -96,3 +96,14 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 **Choice:** One breakpoint. At 900 px and below the header is the brand row and the links row, with no CTA in the header; the fixed action bar carries the CTA (it appeared at 768 px before, now at 900 px). Above 900 px the header is one row: links, brand, CTA. DOM order equals visual order in both layouts with no reordering by CSS or script.
 **Alternatives:** A third layout for 769–900 px with its own DOM order.
 **Why:** Two layouts with one breakpoint cannot disagree with their own DOM order; the in-between layout existed only by accident of two different breakpoints.
+
+## D18 — Design approved; picture allocation for the parallel workstreams (2026-12-25)
+**Owner's answer:** the hero design of WS0 is approved: palette limewash-ochre, Frank Ruhl Libre + Assistant, split hero.
+**Picture allocation** (so no picture appears twice on the page, and parallel builders do not pick the same one; names are the entries of `public/media/manifest.json`):
+- Hero (WS1): the 3D roll; the still fallback is `box-top`. The `hero` photo (gloved hand) is no longer used in the hero.
+- Process (WS2): the `process` video with its poster.
+- Coffee (WS2): `coffee-1` only (`coffee-2` is a near-identical shot and stays unused).
+- Trust (WS3): `glove` (the gloved hand is the picture of the hygiene promise).
+- Boxes (WS3): `boxes-1`, `boxes-2`, `box-top-2`.
+**Small items carried from the WS0 verification:** WS1 fixes the hero at 600–1023 px (the visual must sit whole in the first screen) and the fact line wrap at 320 px (no dangling separator); WS4 groups the header links at 600–900 px.
+**Accessibility bar:** WCAG 2.1 AA. axe runs with the WCAG A and AA tags plus best-practices; AAA rules such as `color-contrast-enhanced` are not criteria.
