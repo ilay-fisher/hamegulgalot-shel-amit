@@ -23,7 +23,7 @@
 <body>
 <main>
 <h1>המגולגלות של עמית — status board</h1>
-<p class="sub">Updated 2026-12-25: design approved, WS1–WS3 building in parallel. Each card is one workstream. Tags: planned, building, in review, merged, blocked.</p>
+<p class="sub">Updated 2026-12-25: WS3 merged; WS1 and WS2 are in review. Each card is one workstream. Tags: planned, building, in review, merged, blocked.</p>
 
 <div class="flow">
   <span>Kickoff ✓</span><b>→</b><span>WS0 Foundation ✓</span><b>→</b><span>Design checkpoint ✓</span><b>→</b>
@@ -37,14 +37,14 @@
     <ul><li><a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/1">PR 1</a>, squash-merged as 5952b86</li><li>CI on the merged head: 190 unit tests, 93 e2e, lint, typecheck, build</li><li>Three verifier rounds; two items failed twice and were redesigned (D17)</li><li>Evidence: <a href="evidence/ws0/first-1440.png">desktop</a>, <a href="evidence/ws0/first-900.png">tablet</a>, <a href="evidence/ws0/first-390.png">mobile</a></li><li>Taste gate: failing, not blocking (D13); WS4 owns the final run</li></ul></div>
   <div class="card"><span class="tag merged">approved</span><h2>Design checkpoint</h2>
     <ul><li>Owner approved palette, fonts and split hero on 2026-12-25 (D18)</li><li>Carried items: tablet hero and 320 px fact line go to WS1; header links at 600–900 px go to WS4</li></ul></div>
-  <div class="card"><span class="tag building">building</span><h2>WS1 3D roll hero</h2>
-    <ul><li>Branch <code>feat/ws1-roll-3d</code>, port 3001</li><li>three.js spiral roll, crumbs, scroll link, still fallback</li></ul></div>
-  <div class="card"><span class="tag building">building</span><h2>WS2 Story sections</h2>
-    <ul><li>Branch <code>feat/ws2-story</code>, port 3002</li><li>How it is made (video moment), next to coffee</li></ul></div>
-  <div class="card"><span class="tag building">building</span><h2>WS3 Trust and close</h2>
-    <ul><li>Branch <code>feat/ws3-trust-close</code>, port 3003</li><li>Trust statement, boxes, closing CTA</li></ul></div>
+  <div class="card"><span class="tag review">in review</span><h2>WS1 3D roll hero</h2>
+    <ul><li><a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/3">PR 3</a>, verify round 1 on efd8715: CI green (231 unit, 109 e2e), no blocker</li><li>Sent back: likeness to the real roll (colour, thickness, regular shape, crumbs), clipped focus ring on the pause button, scroll turn hardly seen on desktop, scene start blocks the page, still fallback off-centre at tablet widths</li><li>Pause control and continuous motion per D19</li></ul></div>
+  <div class="card"><span class="tag review">in review</span><h2>WS2 Story sections</h2>
+    <ul><li><a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/4">PR 4</a>, head 620d0db, builder CI green (210 unit, 117 e2e); fresh verifier running</li><li>Sticky three-screen video story, each step plays its third of the clip; coffee section</li><li>Manager note: the clip shows only cream being spread, so steps 1 and 3 do not match their text</li></ul></div>
+  <div class="card"><span class="tag merged">merged</span><h2>WS3 Trust and close</h2>
+    <ul><li><a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/2">PR 2</a>, squash-merged as 9a4c084</li><li>CI on the merged head 972fc37: 206 unit tests, 126 e2e</li><li>Two verifier rounds; round 1 blocker (box photos covering the text on short laptops) fixed and tested</li><li>Leftovers moved to WS4 (D21): Trust balance at 640–1024 px, box photo crop at 640–899 px, short desktop screens</li><li>Evidence: <a href="evidence/ws3/trust-1440.png">trust</a>, <a href="evidence/ws3/boxes-1440.png">boxes</a>, <a href="evidence/ws3/page-end-1440.png">close</a>, <a href="evidence/ws3/trust-390.png">mobile</a></li></ul></div>
   <div class="card"><span class="tag planned">planned</span><h2>WS4 Polish and gates</h2>
-    <ul><li>Branch <code>feat/ws4-polish</code>, port 3004</li><li>SEO, OG, favicon, 404, Lighthouse, taste gate</li></ul></div>
+    <ul><li>Branch <code>feat/ws4-polish</code>, port 3004</li><li>SEO, OG, favicon, 404, Lighthouse, taste gate</li><li>Also: header links at 600–900 px (D18) and the PR 2 layout leftovers (D21)</li></ul></div>
 </div>
 
 <div class="q">

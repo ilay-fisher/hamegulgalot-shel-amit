@@ -1,3 +1,65 @@
-/* Trust statement: stub layout, WS3 replaces it. */
-#trust > .wrap > p { margin-top: var(--s-4); }
-#trust .facts { display: grid; gap: var(--s-3); margin-top: var(--s-6); font-weight: 600; }
+/* Trust: words at the inline start, the glove picture at the end; one column under 640px. The picture is
+   always the whole square photograph. Content sets the height; on a landscape desktop the section is at
+   least one screen. The ground and its colours come from .ground-inverse. */
+main > section#trust { height: auto; min-height: 0; }
+@media (min-width: 900px) and (orientation: landscape) {
+  main > section#trust {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+  /* The kit stretches the wrap below 1280px; it must keep its content height to be centred. */
+  main > section#trust > .wrap { flex: none; }
+}
+#trust .trust {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  align-content: start;
+  gap: var(--s-7);
+  height: auto;
+}
+
+#trust .trust__words { display: grid; gap: var(--s-7); }
+#trust .trust__head { display: grid; gap: var(--s-4); }
+/* One lead size for Trust, Boxes and Closing. */
+#trust .trust__head p { font-size: clamp(20px, 1vw + 16px, 28px); line-height: 1.4; text-wrap: balance; }
+
+/* The promises: big, calm lines of display type, each closed by one hairline. */
+#trust .trust__promises { list-style: none; margin: 0; padding: 0; }
+#trust .trust__promises li {
+  padding-block: var(--s-5);
+  border-block-start: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: clamp(26px, 2.6vw + 12px, 48px);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+#trust .trust__promises li:last-child { padding-block-end: 0; }
+
+#trust .trust__picture picture { display: block; }
+#trust .trust__picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--r-lg);
+}
+
+@media (min-width: 640px) {
+  #trust .trust { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
+}
+@media (min-width: 900px) {
+  #trust .trust { column-gap: var(--s-8); }
+  #trust .trust__promises li { padding-block: var(--s-6); }
+  #trust .trust__promises li:last-child { padding-block-end: 0; }
+}
+
+/* At 900px and under the header is as tall as the section's top padding (shared tokens, not ours to
+   change), so a heading jumped to from the nav would touch it. */
+@media (max-width: 900px) {
+  main > section#trust { padding-block-start: calc(var(--nav) + var(--s-6)); }
+}
