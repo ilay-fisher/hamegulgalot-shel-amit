@@ -5,7 +5,7 @@
  * reduced motion, or on a screen too short for the stage, it is a still layout: the first frame and
  * all three steps.
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Photo } from '../../components/Photo/Photo';
 import { Reveal } from '../../components/Reveal/Reveal';
 import { copy } from '../../content/copy';
@@ -30,6 +30,13 @@ export function Process() {
   const fits = useStageFits();
   const live = !reduced && fits;
   const [failed, setFailed] = useState(false);
+  const off = reduced ? 'reduced-motion' : fits ? null : 'short-screen';
+  const told = useRef(false);
+  useEffect(() => {
+    if (!off || told.current) return;
+    told.current = true;
+    log.info('moment off, still layout', { reason: off });
+  }, [off]);
   const { step, playing } = useProcessMoment(root, steps.length, live);
   useKeepStep(root, steps.length, live);
   useSegmentPlayback(video, playing && !failed && step === 1);
@@ -105,7 +112,12 @@ export function Process() {
                         onError={
                           i === clip.files.length - 1
                             ? () => {
-                                log.error('video failed to load', { src: file.src });
+                                // The browser logs the failed request itself; ours is the consequence.
+                                log.warn('video failed to load', {
+                                  reason: 'no source could be loaded',
+                                  src: file.src,
+                                  networkState: video.current?.networkState,
+                                });
                                 setFailed(true);
                               }
                             : undefined
