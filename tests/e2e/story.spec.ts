@@ -133,7 +133,12 @@ test('logs no console error and drops no request while the whole page scrolls', 
   const problems: string[] = [];
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   page.on('pageerror', (e) => problems.push(e.message));
-  page.on('requestfailed', (r) => problems.push(`${r.url()} ${r.failure()?.errorText}`));
+  page.on('requestfailed', (r) => {
+    // Chromium cancels a media range request when the video seeks or pauses; nothing is lost, and the
+    // playback test proves the video arrives. Every other failure still counts.
+    if (r.resourceType() === 'media' && r.failure()?.errorText === 'net::ERR_ABORTED') return;
+    problems.push(`${r.url()} ${r.failure()?.errorText}`);
+  });
   page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
   await open(page);
   await walk(page);

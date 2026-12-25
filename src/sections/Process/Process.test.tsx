@@ -65,10 +65,8 @@ describe('Process', () => {
     stubMedia(query);
     render(<Process />);
     expect(section().querySelector('video')).toBeNull();
-    expect(screen.getByRole('img', { name: copy.alts.process })).toHaveAttribute(
-      'src',
-      publicUrl(media.process.poster!),
-    );
+    const picture = screen.getByRole('img', { name: copy.alts.process });
+    expect(picture.querySelector('img')).toHaveAttribute('src', publicUrl(media.process.poster!));
     expect(section()).not.toHaveAttribute('data-step');
     for (const li of screen.getAllByRole('listitem')) expect(li).not.toHaveAttribute('data-active');
   });

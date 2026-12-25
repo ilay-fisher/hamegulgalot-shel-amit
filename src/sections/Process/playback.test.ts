@@ -1,6 +1,6 @@
 /** The pure rules of the scroll moment: which step is active and which stretch of the video it plays. */
 import { describe, expect, it } from 'vitest';
-import { seekTarget, segmentOf, stepAt } from './playback';
+import { END_SLACK, restAt, seekTarget, segmentOf, stepAt } from './playback';
 
 describe('stepAt', () => {
   it('gives each step an equal third of the held scroll', () => {
@@ -33,5 +33,14 @@ describe('seekTarget', () => {
   });
   it('replays a stretch whose end has been reached', () => {
     expect(seekTarget(1.78, 0, 1.78)).toBe(0);
+  });
+});
+
+describe('restAt', () => {
+  it('returns a playhead that overshot its stretch to the stretch\'s last frame', () => {
+    expect(restAt(2.38, 1.78)).toBeCloseTo(1.78 - END_SLACK);
+  });
+  it('leaves a playhead that stopped inside the stretch alone', () => {
+    expect(restAt(1.76, 1.78)).toBeNull();
   });
 });
