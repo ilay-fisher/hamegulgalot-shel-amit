@@ -234,3 +234,26 @@ test('develops the still once and keeps the step across the short-screen thresho
   await page.waitForTimeout(600);
   expect(armed).toBe(1);
 });
+
+test('with no video the still stays, steps 1 and 3 work and the app logs no error', async ({ page }) => {
+  const appErrors: string[] = [];
+  const warnings: string[] = [];
+  page.on('console', (m) => {
+    if (!m.text().startsWith('[megulgalot')) return;
+    if (m.type() === 'error') appErrors.push(m.text());
+    if (m.type() === 'warning') warnings.push(m.text());
+  });
+  await page.route(/process\.(webm|mp4)$/, (route) => route.abort());
+  await open(page);
+  const media = page.locator('#process .process__media');
+  await scrollProcess(page, 0.5);
+  await expect(page.locator('#process video')).toHaveCount(0);
+  await expect(media).toHaveAttribute('aria-label', copy.alts.processStill);
+  await expect(page.locator('#process .process__still')).toBeVisible();
+  await scrollProcess(page, 0.95);
+  await expect(page.locator('#process .process__slice')).toHaveCSS('opacity', '1');
+  await scrollProcess(page, 0.05);
+  await expect(media).toHaveAttribute('aria-label', copy.alts.processStill);
+  expect(appErrors).toEqual([]);
+  expect(warnings.join()).toContain('video failed to load');
+});

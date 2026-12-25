@@ -79,14 +79,34 @@ describe('Process', () => {
     for (const li of screen.getAllByRole('listitem')) expect(li).not.toHaveAttribute('data-active');
   });
 
-  it('falls back to the poster and logs when the video cannot load', () => {
+  it('keeps the still and warns, with the reason, when the video cannot load', () => {
     stubMedia();
-    setLogLevel('error');
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    setLogLevel('warn');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(<Process />);
     fireEvent.error(section().querySelector('source:last-of-type')!);
     expect(section().querySelector('video')).toBeNull();
-    expect(screen.getByRole('img', { name: copy.alts.processStill })).toBeInTheDocument();
-    expect(spy).toHaveBeenCalled();
+    expect(section().querySelector('.process__still')).toBeInTheDocument();
+    expect(section().querySelector('.process__slice')).toBeInTheDocument();
+    expect(warn).toHaveBeenCalledWith(
+      '[megulgalot:process]',
+      'video failed to load',
+      expect.objectContaining({ reason: expect.any(String) }),
+    );
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['reduced-motion', 'prefers-reduced-motion'],
+    ['short-screen', 'max-height'],
+  ])('logs once why the moment is off: %s', (reason, query) => {
+    stubMedia(query);
+    setLogLevel('info');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const view = render(<Process />);
+    view.rerender(<Process />);
+    const calls = info.mock.calls.filter((c) => c[1] === 'moment off, still layout');
+    expect(calls).toEqual([['[megulgalot:process]', 'moment off, still layout', { reason }]]);
   });
 });
