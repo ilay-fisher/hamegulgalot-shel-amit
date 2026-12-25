@@ -188,13 +188,15 @@ test('never crops the process picture to a strip: it is usable or the layout is 
   for (const [width, height, live] of [
     [639, 560, false],
     [600, 620, false],
-    [768, 600, false],
+    [768, 600, true], // landscape: two columns, so 560px is enough
     [390, 844, true],
     [320, 640, true],
     [1280, 650, true],
     [900, 560, true],
   ] as const) {
     await page.setViewportSize({ width, height });
+    // The media query is applied a frame later; do not read the previous size's layout.
+    await page.waitForTimeout(500);
     const size = `${width}x${height}`;
     const section = page.locator('#process');
     if (live) await expect(section, size).toHaveAttribute('data-step', /./);
