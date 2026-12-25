@@ -33,6 +33,8 @@ export const copy = {
     facts: 'מטבח כשר · כל חומרי הגלם בהשגחת בד״ץ · חלב ישראל',
     cta: 'להזמנה בוואטסאפ',
     secondary: 'איך זה נעשה',
+    motionPause: 'השהיית התנועה',
+    motionPlay: 'הפעלת התנועה',
   },
   process: {
     title: 'ככה מגלגלים מגולגלת',

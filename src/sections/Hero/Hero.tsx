@@ -3,10 +3,28 @@
  * the taste "split" composition (docs/DESIGN.md says why not the dealt "product" one). Enters once on
  * load through `data-enter`.
  */
+import { Fragment } from 'react';
 import { WhatsAppCta } from '../../components/WhatsAppCta/WhatsAppCta';
 import { copy } from '../../content/copy';
 import { HeroVisual } from './HeroVisual';
 import './Hero.css';
+
+/**
+ * The fact line, word for word, with each item kept together with the separator before it, so a
+ * narrow screen wraps between items and no line ends in a dangling "·".
+ */
+function FactLine({ text }: { text: string }) {
+  return (
+    <p className="hero__facts-line">
+      {text.split(' · ').map((item, i) => (
+        <Fragment key={item}>
+          {i > 0 && ' '}
+          <span className="hero__fact">{i > 0 ? `· ${item}` : item}</span>
+        </Fragment>
+      ))}
+    </p>
+  );
+}
 
 /** The hero section. */
 export function Hero() {
@@ -17,7 +35,7 @@ export function Hero() {
           <div className="hero__text span-5">
             <h1>{copy.hero.h1}</h1>
             <p className="hero__lead">{copy.hero.lead}</p>
-            <p className="hero__facts-line">{copy.hero.facts}</p>
+            <FactLine text={copy.hero.facts} />
             <div className="btn-row">
               <WhatsAppCta placement="hero" label={copy.hero.cta} />
               <a className="link" href="#process">

@@ -1,14 +1,118 @@
 /**
- * The hero's picture. WS1 replaces the inside of this mount with the WebGL roll (DECISIONS D2) and
- * keeps the photograph below as the still fallback (reduced motion, no WebGL, context loss).
+ * The hero's picture (DECISIONS D2, D18, D19): the WebGL roll, or the still of one box under reduced
+ * motion, without WebGL2 and after a context loss. The scene is a lazy chunk; this component links it
+ * to the hero's scroll progress and owns the pause button. The box has the same size in every state,
+ * so nothing shifts when the canvas appears.
  */
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Photo } from '../../components/Photo/Photo';
+import { copy } from '../../content/copy';
+import type { RollScene } from '../../gl/rollScene';
+import { isWebGLAvailable } from '../../gl/stageLogic';
+import { pickLoudSlot } from '../../lib/arbiter';
+import { gsap } from '../../lib/gsap';
+import { lazyModule } from '../../lib/lazyModule';
+import { createLogger } from '../../lib/logger';
+import { usePrefersReducedMotion } from '../../lib/motion';
+import { decideHeroMode, type HeroFailure } from './heroMode';
 
-/** Static version: the graded photo of one slice. */
+const log = createLogger('hero');
+
+const loadScene = lazyModule('roll scene', () => import('../../gl/rollScene'));
+
+/** When the slice starts, counted from mount: after the headline has begun to rise. */
+const ENTER_AFTER_MS = 260;
+
+/** The roll, or the still picture. */
 export function HeroVisual() {
+  const reduced = usePrefersReducedMotion();
+  const webgl2 = useMemo(() => !reduced && isWebGLAvailable(), [reduced]);
+  const [failure, setFailure] = useState<HeroFailure | null>(null);
+  const [scene, setScene] = useState<RollScene | null>(null);
+  const [paused, setPaused] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const { mode, reason } = decideHeroMode({ reducedMotion: reduced, webgl2, failure });
+
+  useEffect(() => {
+    if (mode === 'scene') return;
+    if (reason === 'reduced-motion') log.info(`showing the still: ${reason}`);
+    else log.warn(`showing the still: ${reason}`);
+  }, [mode, reason]);
+
+  useEffect(() => {
+    if (mode !== 'scene') return;
+    let cancelled = false;
+    let created: RollScene | null = null;
+    const mounted = performance.now();
+    loadScene().then(
+      ({ createRollScene }) => {
+        if (cancelled || !box.current) return;
+        created = createRollScene({
+          container: box.current,
+          enterDelayMs: Math.max(0, ENTER_AFTER_MS - (performance.now() - mounted)),
+          onContextLost: () => setFailure('context-lost'),
+        });
+        if (created) setScene(created);
+        else setFailure('context-failed');
+      },
+      () => {
+        if (!cancelled) setFailure('load-error');
+      },
+    );
+    return () => {
+      cancelled = true;
+      created?.dispose();
+      setScene(null);
+    };
+  }, [mode]);
+
+  // Scroll progress through the hero turns the slice and spreads the crumbs. No pinning.
+  useEffect(() => {
+    const section = box.current?.closest('section');
+    if (!scene || !section) return;
+    const proxy = { progress: 0 };
+    const tween = gsap.to(proxy, {
+      progress: 1,
+      ease: 'none',
+      scrollTrigger: { trigger: section, start: 'top top', end: 'bottom 25%', scrub: true },
+      onUpdate: () => scene.setScroll(proxy.progress),
+    });
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
+  }, [scene]);
+
+  // The idle motion is the loud one: it plays only while it holds the slot and is not paused.
+  useEffect(() => {
+    if (!scene) return;
+    const slot = pickLoudSlot([
+      { id: 'hero-roll', wantsToPlay: !paused, inView: true, distanceToViewportCentre: 0, userDriven: false },
+    ]);
+    scene.setIdle(slot === 'hero-roll');
+  }, [scene, paused]);
+
+  const state = mode === 'still' ? 'still' : scene ? 'scene' : 'loading';
+
   return (
-    <div className="hero__media hero-visual" data-hero-visual="still">
-      <Photo id="hero" priority sizes="(max-width: 1023px) 100vw, 640px" />
+    <div ref={box} className="hero__media hero-visual" data-hero-visual={state}>
+      {mode === 'still' ? (
+        <Photo id="box-top" priority sizes="(max-width: 1023px) 100vw, 640px" />
+      ) : (
+        scene && (
+          <button
+            type="button"
+            className="hero-visual__toggle"
+            aria-label={paused ? copy.hero.motionPlay : copy.hero.motionPause}
+            onClick={() => setPaused((p) => !p)}
+          >
+            {/* Media controls keep their direction in right-to-left pages. */}
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              {paused ? <path d="M4 2.5v11l9-5.5z" /> : <path d="M4 3h2.8v10H4zM9.2 3H12v10H9.2z" />}
+            </svg>
+          </button>
+        )
+      )}
     </div>
   );
 }
