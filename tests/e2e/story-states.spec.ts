@@ -335,3 +335,22 @@ for (const input of ['wheel', 'keyboard'] as const) {
       .toBeLessThan(0);
   });
 }
+
+test('on upright screens the coffee heading and the whole picture share the first screen', async ({
+  page,
+}) => {
+  const label = copy.nav.links.find((l) => l.target === 'coffee')!.label;
+  for (const [width, height] of [
+    [768, 1024],
+    [390, 844],
+    [320, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await page.locator('header nav').getByRole('link', { name: label }).click();
+    await expectScrolledTo(page, 'coffee');
+    const band = await freeBand(page);
+    const frame = (await page.locator('#coffee .coffee__frame').boundingBox())!;
+    expect(frame.y + frame.height, `${width}x${height}`).toBeLessThanOrEqual(band.bottom + 1);
+  }
+});
