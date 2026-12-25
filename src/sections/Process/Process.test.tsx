@@ -1,0 +1,86 @@
+/** How a roll is made (R7 §2): copy, the live scroll moment's markup, and the still states. */
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { copy } from '../../content/copy';
+import { media, publicUrl } from '../../content/media';
+import { setLogLevel } from '../../lib/logger';
+import { Process } from './Process';
+
+/** matchMedia that answers true for the queries containing `matching`. */
+function stubMedia(matching?: string) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: matching !== undefined && query.includes(matching),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }));
+}
+
+const section = () => document.getElementById('process')!;
+
+describe('Process', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the anchor seam: id, tabindex and the h2 first', () => {
+    stubMedia();
+    render(<Process />);
+    expect(section()).toHaveAttribute('tabindex', '-1');
+    expect(screen.getAllByRole('heading')[0]!.tagName).toBe('H2');
+  });
+
+  it('shows the three steps of COPY.md in order', () => {
+    stubMedia();
+    render(<Process />);
+    const items = screen.getAllByRole('listitem');
+    expect(items.map((li) => li.querySelector('h3')!.textContent)).toEqual(
+      copy.process.steps.map((s) => s.title),
+    );
+    expect(items.map((li) => li.querySelector('p')!.textContent)).toEqual(
+      copy.process.steps.map((s) => s.text),
+    );
+  });
+
+  it('with motion it starts on step 1 with a muted inline video and its poster', () => {
+    stubMedia();
+    render(<Process />);
+    expect(section()).toHaveAttribute('data-step', '1');
+    const video = section().querySelector('video')!;
+    expect(video.muted).toBe(true);
+    expect(video).toHaveAttribute('playsinline');
+    expect(video).toHaveAttribute('poster', publicUrl(media.process.poster!));
+    expect(video).not.toHaveAttribute('autoplay');
+    expect(video).not.toHaveAttribute('loop');
+    expect(screen.getByRole('img', { name: copy.alts.process })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['reduced motion', 'prefers-reduced-motion'],
+    ['a screen too short to hold the stage', 'max-height'],
+  ])('under %s shows the poster and every step, with no video', (_, query) => {
+    stubMedia(query);
+    render(<Process />);
+    expect(section().querySelector('video')).toBeNull();
+    expect(screen.getByRole('img', { name: copy.alts.process })).toHaveAttribute(
+      'src',
+      publicUrl(media.process.poster!),
+    );
+    expect(section()).not.toHaveAttribute('data-step');
+    for (const li of screen.getAllByRole('listitem')) expect(li).not.toHaveAttribute('data-active');
+  });
+
+  it('falls back to the poster and logs when the video cannot load', () => {
+    stubMedia();
+    setLogLevel('error');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Process />);
+    fireEvent.error(section().querySelector('source:last-of-type')!);
+    expect(section().querySelector('video')).toBeNull();
+    expect(screen.getByRole('img', { name: copy.alts.process })).toBeInTheDocument();
+    expect(spy).toHaveBeenCalled();
+  });
+});
