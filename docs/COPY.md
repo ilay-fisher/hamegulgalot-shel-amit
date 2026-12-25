@@ -12,6 +12,7 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - brand: `המגולגלות של עמית`
 - links: `איך זה נעשה` · `כשרות והיגיינה` · `ליד הקפה`
 - nav CTA: `להזמנה בוואטסאפ`
+- skip link: `דילוג לתוכן הראשי`
 
 ## WhatsApp
 - prefilled message: `היי עמית, אשמח להזמין מגולגלות`
