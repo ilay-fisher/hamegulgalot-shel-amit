@@ -12,7 +12,18 @@ main > #coffee.section > .wrap {
   height: auto;
 }
 #coffee .coffee__words { display: grid; gap: var(--s-4); }
-#coffee .coffee__frame { overflow: hidden; border-radius: var(--r-lg); background: var(--p-surface); aspect-ratio: 4 / 5; }
+/* The box keeps the photograph's own 4:5, so the cup's rim and both slices are never cut; its height is
+   capped to the screen between header and action bar, so they are seen together. */
+#coffee .coffee__frame {
+  width: min(100%, calc((100vh - var(--nav) - var(--bar) - 2 * var(--s-5)) * 0.8));
+  width: min(100%, calc((100svh - var(--nav) - var(--bar) - 2 * var(--s-5)) * 0.8));
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--p-surface);
+}
+/* against the inline-end edge of the container */
+#coffee .coffee__picture { display: flex; justify-content: flex-end; }
 #coffee picture { display: contents; }
 #coffee img {
   width: 100%;
@@ -26,6 +37,7 @@ main > #coffee.section > .wrap {
 /* upright phones and tablets stack: words first, then the picture */
 @media (max-width: 639px), (max-width: 900px) and (orientation: portrait) {
   main > #coffee.section > .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  #coffee .coffee__picture { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   #coffee img,
