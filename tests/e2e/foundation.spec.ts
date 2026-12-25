@@ -39,16 +39,13 @@ test('shows the hero CTA with the exact href inside the first screen', async ({ 
   await expect(page.getByText(copy.hero.facts)).toBeInViewport({ ratio: 1 });
 });
 
-test('loads the hero photo and only self-hosted fonts', async ({ page, baseURL }) => {
+test('loads only self-hosted fonts', async ({ page, baseURL }) => {
   const foreign: string[] = [];
   page.on('request', (r) => {
     if (!r.url().startsWith(new URL(baseURL!).origin) && !r.url().startsWith('data:'))
       foreign.push(r.url());
   });
   await open(page);
-  const img = page.getByRole('img', { name: copy.alts.hero });
-  await expect(img).toBeVisible();
-  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   const loaded = await page.evaluate(() =>
     [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family),
   );

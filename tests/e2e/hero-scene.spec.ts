@@ -1,0 +1,121 @@
+/** The real WebGL roll on the production build (R5, D19): tagged `@gl-heavy`, so it runs alone. */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
+import { copy } from '../../src/content/copy';
+
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+const visual = (page: Page) => page.locator('[data-hero-visual]');
+const attr = async (page: Page, name: string) => Number(await visual(page).getAttribute(name));
+
+async function open(page: Page) {
+  await page.goto('./');
+  await page.locator('h1').waitFor();
+  await expect(visual(page)).toHaveAttribute('data-hero-visual', 'scene', { timeout: 30_000 });
+  await expect.poll(() => attr(page, 'data-frame'), { timeout: 30_000 }).toBeGreaterThan(3);
+}
+
+test('@gl-heavy draws the roll: dark dough and pale cream on a clear canvas', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page);
+  await expect(page.locator('section.hero canvas')).toHaveAttribute('aria-hidden', 'true');
+  await expect(visual(page).locator('img')).toHaveCount(0);
+  await page.waitForTimeout(2500);
+  const png = await visual(page).locator('canvas').screenshot();
+  const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let dark = 0;
+  let cream = 0;
+  for (let i = 0; i < data.length; i += info.channels) {
+    const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+    if (r < 90 && g < 70) dark++;
+    // Warmer and more saturated than the page ground (#f4efe5).
+    if (r > 180 && g > 140 && r - b > 38 && r - b < 110) cream++;
+  }
+  const total = info.width * info.height;
+  expect(dark / total).toBeGreaterThan(0.04);
+  expect(cream / total).toBeGreaterThan(0.04);
+  expect(await attr(page, 'data-crumbs')).toBeGreaterThan(20);
+  expect(errors).toEqual([]);
+});
+
+test('@gl-heavy turns with scroll progress', async ({ page }) => {
+  await open(page);
+  const top = await attr(page, 'data-roll-scroll');
+  await page.mouse.move(700, 500);
+  await page.mouse.wheel(0, 500);
+  await expect.poll(() => attr(page, 'data-roll-scroll')).toBeGreaterThan(top + 0.2);
+});
+
+test('@gl-heavy the pause button stops the idle motion from the keyboard and stays paused', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page);
+  const pause = page.getByRole('button', { name: copy.hero.motionPause });
+  const box = (await pause.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  const first = await attr(page, 'data-roll-idle');
+  await expect.poll(() => attr(page, 'data-roll-idle'), { message: 'it moves' }).not.toBe(first);
+
+  // Reached by Tab, so the focus ring is the keyboard one.
+  await page.locator('section.hero a.link').focus();
+  await page.keyboard.press('Tab');
+  await expect(pause).toBeFocused();
+  await expect(pause).not.toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Enter');
+  const play = page.getByRole('button', { name: copy.hero.motionPlay });
+  await expect(play).toBeFocused();
+  await expect.poll(async () => {
+    const a = await attr(page, 'data-roll-idle');
+    await page.waitForTimeout(300);
+    return (await attr(page, 'data-roll-idle')) - a;
+  }).toBe(0);
+
+  // Scroll-linked rotation stays.
+  const held = await attr(page, 'data-roll-idle');
+  await page.evaluate(() => window.scrollTo(0, 5000));
+  await expect(visual(page)).toHaveAttribute('data-loop', 'stopped');
+  const frame = await attr(page, 'data-frame');
+  await page.waitForTimeout(500);
+  expect(await attr(page, 'data-frame'), 'nothing drawn off screen').toBe(frame);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(play).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await attr(page, 'data-roll-idle')).toBe(held);
+
+  await play.press(' ');
+  await expect(pause).toBeVisible();
+  await expect.poll(() => attr(page, 'data-roll-idle')).not.toBe(held);
+  expect(errors).toEqual([]);
+});
+
+test('@gl-heavy falls back to the still when the context is lost, with no console error', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page);
+  await visual(page).locator('canvas').evaluate((c: HTMLCanvasElement) =>
+    c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext(),
+  );
+  await expect(visual(page)).toHaveAttribute('data-hero-visual', 'still');
+  await expect(visual(page).getByRole('img', { name: copy.alts.singleBox })).toBeVisible();
+  await expect(page.locator('section.hero canvas')).toHaveCount(0);
+  await expect(page.locator('section.hero button')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`@gl-heavy passes axe with the scene at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join()}`)).toEqual([]);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over).toBeLessThanOrEqual(0);
+  });
+}
