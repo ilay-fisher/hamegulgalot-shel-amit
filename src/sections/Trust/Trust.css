@@ -1,0 +1,3 @@
+/* Trust statement: stub layout, WS3 replaces it. */
+#trust > .wrap > p { margin-top: var(--s-4); }
+#trust .facts { display: grid; gap: var(--s-3); margin-top: var(--s-6); font-weight: 600; }

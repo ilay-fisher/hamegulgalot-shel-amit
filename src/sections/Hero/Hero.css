@@ -1,0 +1,91 @@
+/* Hero: on top of the kit's hero--split. The entrance rises on the soft spring, once. */
+.hero__facts-line {
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.hero__frame {
+  min-height: 0;
+  height: 100%;
+}
+.hero__frame > .hero__media {
+  height: 100%;
+}
+.hero__media img {
+  object-position: 55% 50%;
+}
+@media (max-width: 1023px) {
+  .hero__frame {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    height: auto;
+    min-height: 220px;
+    margin-top: var(--s-5);
+  }
+  .hero__frame > .hero__media {
+    flex: 1 1 0;
+    min-height: 220px;
+    margin-top: 0;
+    height: auto;
+  }
+  .hero__media img {
+    object-position: 55% 52%;
+  }
+}
+/* Tablets: a fixed shape instead of the leftover height, so both slices stay whole. The hero may
+   grow past one screen; the words and the button stay on the first one. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  /* The kit fixes the hero at one screen; let it take the picture's height instead of spilling. */
+  main > section.hero.hero--split {
+    height: auto;
+    min-height: 100svh;
+  }
+  .hero.hero--split > .wrap,
+  .hero.hero--split > .wrap > .hero-text {
+    height: auto;
+  }
+  .hero__frame {
+    flex: none;
+  }
+  .hero__frame > .hero__media {
+    flex: none;
+    aspect-ratio: 4 / 3;
+  }
+}
+@media (max-width: 639px) {
+  .hero__text > * + * {
+    margin-top: var(--s-3);
+  }
+  .hero__text > .btn-row {
+    margin-top: var(--s-5);
+    gap: var(--s-1);
+  }
+}
+
+html.m-enter:not(.reduce-motion) [data-enter] .hero__text > * {
+  animation: hero-rise var(--spring-soft-dur) var(--spring-soft) both;
+}
+html.m-enter:not(.reduce-motion) [data-enter] .hero__text > :nth-child(2) { animation-delay: 60ms; }
+html.m-enter:not(.reduce-motion) [data-enter] .hero__text > :nth-child(3) { animation-delay: 120ms; }
+html.m-enter:not(.reduce-motion) [data-enter] .hero__text > :nth-child(4) { animation-delay: 180ms; }
+/* The picture settles without fading, so it is painted on the first frame. */
+html.m-enter:not(.reduce-motion) [data-enter] .hero__media img {
+  animation: hero-settle var(--spring-soft-dur) var(--spring-soft) both;
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+@keyframes hero-settle {
+  from {
+    scale: 1.05;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.m-enter [data-enter] .hero__text > *,
+  html.m-enter [data-enter] .hero__media img {
+    animation: none;
+  }
+}

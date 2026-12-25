@@ -1,0 +1,130 @@
+/* Project rules on top of the kit: RTL fixes, the two-row nav, the mobile action bar, press motion. */
+
+/* Height of the fixed header and of the action bar; system.css pads every section with them. One
+   breakpoint, 900px (DECISIONS D17). */
+@media (max-width: 900px) {
+  :root { --nav: 96px; }
+}
+@media (max-width: 900px) {
+  :root { --bar: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  /* A control that takes focus is scrolled clear of the action bar, not under it. */
+  html { scroll-padding-bottom: var(--bar); }
+}
+
+/* ---------------------------------------------------------------- skip link: a compact pill at the
+   start of the header. The kit hides it until focus; these beat the kit's `left`, width and colours. */
+.site-nav .skip-link { inset-inline-end: auto; inset-inline-start: max(var(--gut), (100% - var(--container)) / 2); }
+.site-nav .skip-link:focus {
+  inset-block-start: var(--s-2);
+  z-index: 60;
+  width: max-content;
+  min-height: 44px;
+  border: 0;
+  background: var(--p-ink);
+  color: var(--p-bg);
+  transform: none;
+}
+/* Anchor targets take focus so Tab continues from them; a whole section or main needs no box around it,
+   except main after the skip link, where the keyboard user should see where focus went. */
+main > section[tabindex='-1']:focus { outline: none; }
+main:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -4px; }
+
+/* ---------------------------------------------------------------- nav: links, name, CTA.
+   Items are placed in DOM order, so focus order and visual order cannot differ. The name is in the
+   DOM twice (before and after the links) and each layout shows one of them. */
+.site-nav .nav__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-4);
+}
+.site-nav .nav__links { display: flex; justify-content: flex-start; }
+.site-nav .nav__logo { min-height: 44px; }
+.site-nav .nav__logo--narrow { display: none; }
+.site-nav .nav__actions { display: flex; justify-self: end; }
+.site-nav .nav__link { align-self: center; height: 44px; }
+/* The outer link's text sits on the content edge, as the button does on the other side. */
+.site-nav .nav__link:first-child { padding-inline-start: 0; }
+.site-nav .nav__link:first-child::before { inset-inline-start: 0; }
+@media (min-width: 901px) and (max-width: 1023px) {
+  .site-nav .nav__link { padding-inline: var(--s-2); }
+  .site-nav .nav__link:first-child { padding-inline-start: 0; }
+  .site-nav.nav:not(.is-open) .nav__links { display: flex; }
+}
+/* The underline draws from the inline start and leaves towards the end. transform-origin has no logical
+   keyword, so the rtl page names the physical side. */
+[dir='rtl'] .site-nav .nav__link::before { transform-origin: left; }
+[dir='rtl'] .site-nav .nav__link:is(:hover, :focus-visible)::before { transform-origin: right; }
+@media (max-width: 900px) {
+  .site-nav .nav__bar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 48px 44px;
+    align-content: center;
+    gap: 0;
+  }
+  .site-nav .nav__logo--narrow { display: inline-flex; justify-self: start; }
+  .site-nav .nav__logo--wide { display: none; }
+  .site-nav.nav:not(.is-open) .nav__links { display: flex; justify-content: space-between; }
+  .site-nav .nav__link { padding-inline: 0; font-size: 15px; }
+  .site-nav .nav__link::before { inset-inline: 0; }
+  .site-nav.nav:not(.is-open) .nav__actions { display: none; }
+}
+
+/* ---------------------------------------------------------------- mobile action bar */
+.actionbar { display: none; }
+@media (max-width: 900px) {
+  .actionbar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 40;
+    display: flex;
+    padding: var(--s-2) var(--gut) calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
+    background: var(--p-bg);
+    border-top: 1px solid var(--line);
+  }
+  .actionbar > .btn { flex: 1; height: 48px; }
+}
+
+/* ---------------------------------------------------------------- RTL: arrows point the reading way */
+[dir='rtl'] html[data-buttons='pill'] .btn--primary::after,
+html[dir='rtl'][data-buttons='pill'] .btn--primary::after { transform: scaleX(-1); }
+@media (hover: hover) and (pointer: fine) {
+  html[dir='rtl'][data-buttons='pill'] .btn:hover::after { transform: scaleX(-1) translateX(3px); }
+}
+
+/* Text link: the words carry the underline in one piece, the arrow is a separate decorative element. */
+.link { min-height: 44px; text-decoration: none; }
+.link::after { content: none; }
+.link__text {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur-base) var(--ease-out);
+}
+.link:hover .link__text { text-decoration-color: currentColor; }
+.link__arrow { display: inline-block; transition: transform var(--dur-base) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .link:hover .link__arrow { transform: translateX(-3px); }
+}
+
+/* ---------------------------------------------------------------- press: the snappy spring */
+.btn {
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    scale var(--spring-snappy-dur) var(--spring-snappy);
+}
+.btn:active { transform: none; scale: 0.965; }
+
+/* ---------------------------------------------------------------- footer */
+.site-footer { padding-block: var(--s-8) calc(var(--s-8) + var(--bar)); }
+.site-footer__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:active,
+  .link__text,
+  .link__arrow,
+  .nav__link::before { transition: none; scale: none; }
+}
+html.reduce-motion .btn:active { scale: none; }

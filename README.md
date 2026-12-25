@@ -17,6 +17,15 @@ npm run ci
 ```
 `npm run ci` runs a clean install, lint, typecheck, unit tests, the production build and the end-to-end tests. CI runs locally; there are no GitHub Actions for tests.
 
+The e2e suite serves the build on `E2E_PORT` (default 4173).
+
+## Media and screenshots
+```bash
+MEDIA_INPUT=/path/to/input npm run media      # originals -> public/media (needs ffmpeg)
+npm run build && node scripts/shots.mjs       # evidence screenshots -> docs/evidence/ws0
+```
+The design system (palette, type, hero, motion) is described in `docs/DESIGN.md`.
+
 ## Deploy
 GitHub Pages, static build. Set `VITE_BASE=/hamegulgalot-shel-amit/` for the Pages build. Deployment needs the owner's approval.
 

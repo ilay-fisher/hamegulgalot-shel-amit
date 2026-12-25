@@ -1,0 +1,2 @@
+/* How a roll is made: stub layout, WS2 replaces it. */
+#process .steps { display: grid; gap: var(--s-5); margin-top: var(--s-6); }

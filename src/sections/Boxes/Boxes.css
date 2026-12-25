@@ -1,0 +1,2 @@
+/* Packed boxes: stub layout, WS3 replaces it. */
+#boxes > .wrap > p { margin-top: var(--s-4); }
