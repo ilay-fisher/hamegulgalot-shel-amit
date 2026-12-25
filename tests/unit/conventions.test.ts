@@ -13,7 +13,7 @@ const walk = (dir: string): string[] =>
 
 describe('comments', () => {
   const tests = [...walk('src'), ...walk('tests')].filter(
-    (f) => /\.(test|spec)\.tsx?$/.test(f) || f.endsWith('helpers.ts') || f.endsWith('setup.ts'),
+    (f) => /\.(test|spec)\.tsx?$/.test(f) || f.endsWith('helpers.ts') || f.endsWith('setup.ts') || f.endsWith('.d.ts'),
   );
 
   it.each(tests)('%s starts with a header comment', (file) => {
@@ -30,6 +30,14 @@ describe('comments', () => {
       .filter((m) => !src.slice(0, m.index).trimEnd().endsWith('*/'))
       .map((m) => m[0]);
     expect(undocumented).toEqual([]);
+  });
+});
+
+describe('rtl', () => {
+  it('uses logical insets and margins in the project stylesheets', () => {
+    for (const file of walk('src').filter((f) => f.endsWith('.css'))) {
+      expect(read(file), file).not.toMatch(/^\s*(left|right|margin-left|margin-right)\s*:|[;{]\s*(left|right)\s*:/m);
+    }
   });
 });
 

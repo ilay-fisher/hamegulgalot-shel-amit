@@ -89,7 +89,7 @@ test('has no horizontal overflow from 1440 down to 320', async ({ page }) => {
     expect(over, `${width}px`).toBeLessThanOrEqual(0);
     const wide = await page.evaluate(
       (w) =>
-        [...document.querySelectorAll('h1,h2,h3,p,a,li,dd')]
+        [...document.querySelectorAll('h1,h2,h3,p,a,li,dd,.hero__facts-line')]
           .filter((el) => el.getClientRects().length && !el.closest('.skip-link'))
           .filter((el) => {
             const r = el.getBoundingClientRect();
