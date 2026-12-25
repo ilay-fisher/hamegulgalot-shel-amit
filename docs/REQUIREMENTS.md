@@ -36,7 +36,7 @@ Each requirement has testable acceptance criteria. `OPEN` marks a gap that only 
 ## R6 — Smooth scrolling and scroll animation
 - Lenis smooth scroll driven by the GSAP ticker, ported from the portfolio (`lib/smoothScroll`), disabled under reduced motion.
 - Section reveals and one or two scroll "moments" follow `DECISIONS.md` D6 (restrained: headings and pictures, never every card).
-- Only `transform` and `opacity` animate; no layout shift from animation (CLS < 0.05).
+- Movement animates only `transform` and `opacity`; no layout shift from animation (CLS < 0.05). Short hover and focus transitions of colour, background colour and border colour on controls are allowed.
 - Under reduced motion nothing stays hidden and nothing moves.
 
 ## R7 — Sections

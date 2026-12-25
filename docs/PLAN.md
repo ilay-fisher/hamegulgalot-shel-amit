@@ -27,7 +27,7 @@ WS0 Foundation ──► Design checkpoint (owner sees desktop + mobile hero)
 | WS3 | Trust and close | `feat/ws3-trust-close` | 3003 | `src/sections/{Trust,Boxes,Closing}/**`, their tests | R3, R7 §3 §5 §6 | WS0 |
 | WS4 | Polish and gates | `feat/ws4-polish` | 3004 | `index.html` head, `public/{robots.txt,sitemap.xml,404.html,favicon*}`, OG image, taste gate waivers, Lighthouse fixes anywhere (after WS1–3 merge) | R9, final R8 | WS1–3 |
 
-Shared files (`src/styles/tokens.css`, `src/content/copy.ts`, `src/App.tsx`, nav) belong to WS0. After WS0 merges, a change to them needs a manager-approved PR; a builder who needs one stops and reports.
+Shared files belong to WS0: `src/styles/{tokens,global}.css`, `src/content/{copy,media}.ts`, `src/App.tsx`, `src/main.tsx`, `index.html`, `src/components/**` (Nav, Footer, Photo, WhatsAppCta, ActionBar, Reveal, Shell), `public/assets/**` (the design kit, never edited), `public/media/**`, `scripts/**`, `docs/DESIGN.md`. Each section keeps its own styles in its own folder (`src/sections/<Name>/<Name>.css`), so a section builder never needs the shared CSS. After WS0 merges, a change to them needs a manager-approved PR; a builder who needs one stops and reports.
 
 ## Rules every builder follows
 1. Read first: `CLAUDE.md`, `docs/DECISIONS.md`, `docs/REQUIREMENTS.md`, `docs/COPY.md`, and the portfolio's `docs/ANIMATION_GUIDE.md`.
