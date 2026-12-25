@@ -64,3 +64,12 @@ Each entry gives the choice, the alternatives that were considered and the reaso
 ## D12 — Copy ownership and Hebrew review
 **Choice:** The manager owns `docs/COPY.md`. Builders paste it word for word and never write Hebrew themselves. A fresh reviewer reads the copy as a native speaker before the first publish.
 **Why:** Global rule: non-English deliverables get a native-reader review, and invented claims are forbidden.
+
+## D13 — The taste gate on a right-to-left page
+**Finding (WS0, 2026-12-25):** the `design-taste-frontend` checker scripts have no right-to-left handling, so a correctly mirrored Hebrew layout is reported as misaligned (`split-pair`, `edge-left`, `lines` and similar). The gate ended `GATE: OPEN` on the foundation page, where the sections below the hero are still stubs.
+**Choice:** For WS0–WS3 a PR is judged on `npm run ci`, the requirement criteria and the screenshots; the taste gate line is reported but does not block the merge. A finding caused only by the mirrored layout is waived in `.taste-skill/waivers.json` with the reason "RTL mirror, DECISIONS D13" after the builder has looked at the screenshot and confirmed the edges are equal. Every other finding (section heights, copy, contrast, focus, overflow, tap size) is fixed, not waived. WS4 owns the final gate run on the complete page and lists every finding that stays open, with its reason, for the owner.
+**Alternatives:** Blocking each PR on `GATE: PASS` (impossible while sections are stubs and the checker misreads RTL); dropping the skill's gate entirely (loses the real findings).
+**Why:** The skill forbids gaming a check and allows waiving a finding judged false, with its reason. A checker that cannot read RTL is such a case, but only for the alignment checks.
+
+## D14 — Hero composition and Hebrew fonts (WS0 deal)
+**Choice:** Palette "limewash-ochre" as dealt (`#f4efe5`, `#e7dfcf`, `#29251e`, `#675e51`, accent `#8c6418`). Fonts Frank Ruhl Libre (headings) and Assistant (text), self-hosted, because the dealt pairings have no Hebrew glyphs. Hero `hero--split` instead of the dealt `product` hero, because every original photo is portrait and the dealt hero needs a wide picture. The owner sees this at the design checkpoint and may overrule it.
