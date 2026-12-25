@@ -44,3 +44,16 @@ describe('layoutCrumbs', () => {
     }
   });
 });
+
+describe('crumbs that read as crumbs', () => {
+  const crumbs = layoutCrumbs(110);
+
+  it('are mostly dark, small, and denser close to the roll', () => {
+    const share = (f: (c: (typeof crumbs)[number]) => boolean) => crumbs.filter(f).length / crumbs.length;
+    expect(share((c) => c.cream)).toBeLessThanOrEqual(0.15);
+    expect(share((c) => c.cream)).toBeGreaterThan(0);
+    expect(share((c) => c.size < 0.06)).toBeGreaterThan(0.75);
+    const front = crumbs.filter((c) => c.gap > 0);
+    expect(front.filter((c) => c.gap < 0.4).length / front.length).toBeGreaterThan(0.65);
+  });
+});

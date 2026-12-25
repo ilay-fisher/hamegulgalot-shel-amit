@@ -54,6 +54,37 @@ test('@gl-heavy turns with scroll progress', async ({ page }) => {
   await expect.poll(() => attr(page, 'data-roll-scroll')).toBeGreaterThan(top + 0.2);
 });
 
+// The turn's range ends when half the visual has left the screen. A quarter of the way in it has
+// turned 20 degrees (0.35 rad) or more: beyond the idle sway's 14 degrees either side, so it reads
+// as an answer to the scroll.
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`@gl-heavy has visibly turned early in the scroll at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const range = await visual(page).evaluate((v) => v.getBoundingClientRect().top + window.scrollY + v.clientHeight / 2);
+    await page.evaluate((y) => window.scrollTo(0, y), range * 0.25);
+    await expect.poll(() => attr(page, 'data-roll-scroll')).toBeGreaterThanOrEqual(0.35);
+    await page.evaluate((y) => window.scrollTo(0, y), range);
+    await expect.poll(() => attr(page, 'data-roll-scroll')).toBeGreaterThanOrEqual(1.2);
+  });
+}
+
+test('@gl-heavy shows the whole focus ring of the pause button', async ({ page }) => {
+  await open(page);
+  const pause = page.getByRole('button', { name: copy.hero.motionPause });
+  await page.locator('section.hero a.link').focus();
+  await page.keyboard.press('Tab');
+  await expect(pause).toBeFocused();
+  const gap = await pause.evaluate((b) => {
+    const style = getComputedStyle(b);
+    const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const own = b.getBoundingClientRect();
+    const clip = b.parentElement!.getBoundingClientRect();
+    return Math.min(own.left - clip.left, clip.right - own.right, own.top - clip.top, clip.bottom - own.bottom) - reach;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+});
+
 test('@gl-heavy the pause button stops the idle motion from the keyboard and stays paused', async ({ page }) => {
   const errors = watchErrors(page);
   await open(page);
@@ -97,7 +128,10 @@ test('@gl-heavy the pause button stops the idle motion from the keyboard and sta
 
 test('@gl-heavy falls back to the still when the context is lost, with no console error', async ({ page }) => {
   const errors = watchErrors(page);
+  const warnings: string[] = [];
+  page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
   await open(page);
+  const before = warnings.length;
   await visual(page).locator('canvas').evaluate((c: HTMLCanvasElement) =>
     c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext(),
   );
@@ -105,7 +139,10 @@ test('@gl-heavy falls back to the still when the context is lost, with no consol
   await expect(visual(page).getByRole('img', { name: copy.alts.singleBox })).toBeVisible();
   await expect(page.locator('section.hero canvas')).toHaveCount(0);
   await expect(page.locator('section.hero button')).toHaveCount(0);
+  await page.waitForTimeout(500);
   expect(errors).toEqual([]);
+  // Only the app's own reports of the loss: nothing from three.js or the browser about it.
+  expect(warnings.slice(before).filter((w) => !/\[(rollscene|hero)\]/.test(w))).toEqual([]);
 });
 
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {

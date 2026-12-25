@@ -1,6 +1,6 @@
 /** R5 performance: when the loop runs, how dense the canvas is, and WebGL2 detection. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cappedDpr, isWebGLAvailable, shouldRun } from './stageLogic';
+import { cappedDpr, faceTextureWidth, isWebGLAvailable, scrollYaw, shouldRun } from './stageLogic';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,5 +27,23 @@ describe('isWebGLAvailable', () => {
   it('is false when no WebGL2 context can be made', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     expect(isWebGLAvailable()).toBe(false);
+  });
+});
+
+describe('scrollYaw', () => {
+  it('turns the slice early: 20 degrees or more a quarter of the way', () => {
+    expect(scrollYaw(0)).toBe(0);
+    expect(scrollYaw(0.25)).toBeGreaterThanOrEqual(0.35);
+    expect(scrollYaw(0.5)).toBeGreaterThan(scrollYaw(0.25));
+    expect(scrollYaw(1)).toBeGreaterThanOrEqual(1.2);
+    expect(scrollYaw(1)).toBeLessThanOrEqual(1.6);
+    expect(scrollYaw(2)).toBe(scrollYaw(1));
+  });
+});
+
+describe('faceTextureWidth', () => {
+  it('is smaller below the desktop breakpoint', () => {
+    expect(faceTextureWidth(390)).toBeLessThanOrEqual(768);
+    expect(faceTextureWidth(1440)).toBe(1280);
   });
 });

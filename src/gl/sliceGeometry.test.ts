@@ -25,3 +25,9 @@ describe('buildSliceGeometry', () => {
     expect(Math.max(...uv)).toBeLessThanOrEqual(1.01);
   });
 });
+
+describe('a chunky slice', () => {
+  it('is at least three fifths as thick as it is tall', () => {
+    expect(THICKNESS).toBeGreaterThanOrEqual(1.2);
+  });
+});

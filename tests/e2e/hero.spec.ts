@@ -83,6 +83,31 @@ for (const [width, height] of [[1023, 800], [900, 800], [768, 1024], [600, 900]]
   });
 }
 
+for (const [width, height] of [[600, 900], [768, 1024], [900, 800], [1023, 800]] as const) {
+  test(`centres the still in its box at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await noWebGL(page);
+    await open(page);
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    const box = (await page.locator('[data-hero-visual]').boundingBox())!;
+    const img = (await page.locator('[data-hero-visual] img').boundingBox())!;
+    expect(Math.abs(img.x + img.width / 2 - (box.x + box.width / 2))).toBeLessThanOrEqual(2);
+  });
+}
+
+for (const [width, height] of [[320, 640], [375, 667]] as const) {
+  test(`fits the whole visual above the action bar at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await noWebGL(page);
+    await open(page);
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    const floor = (await page.locator('.actionbar').boundingBox())!.y;
+    const box = (await page.locator('[data-hero-visual]').boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(140);
+    expect(box.y + box.height).toBeLessThanOrEqual(floor);
+  });
+}
+
 test('never leaves a separator at the end of a fact line at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await noWebGL(page);

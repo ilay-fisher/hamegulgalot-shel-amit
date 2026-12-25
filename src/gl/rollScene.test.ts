@@ -35,28 +35,28 @@ const fake = (): RendererLike => ({
   forceContextLoss: vi.fn(),
 });
 
-function make(extra: Partial<RollSceneOptions> = {}) {
+async function make(extra: Partial<RollSceneOptions> = {}) {
   const container = document.createElement('div');
   const renderer = fake();
-  const scene = createRollScene({ container, createRenderer: () => renderer, ...extra })!;
+  const scene = (await createRollScene({ container, createRenderer: () => renderer, ...extra }))!;
   return { container, renderer, scene };
 }
 
 describe('createRollScene', () => {
-  it('returns null and leaves no canvas when the context cannot be created', () => {
+  it('returns null and leaves no canvas when the context cannot be created', async () => {
     const container = document.createElement('div');
-    expect(createRollScene({ container, createRenderer: () => null })).toBeNull();
+    expect(await createRollScene({ container, createRenderer: () => null })).toBeNull();
     expect(container.querySelector('canvas')).toBeNull();
   });
 
-  it('mounts a decorative canvas', () => {
-    const { container, scene } = make();
+  it('mounts a decorative canvas', async () => {
+    const { container, scene } = await make();
     expect(container.querySelector('canvas')).toHaveAttribute('aria-hidden', 'true');
     scene.dispose();
   });
 
-  it('keeps moving while idle motion is on, and pause stops only the idle motion', () => {
-    const { container, renderer, scene } = make();
+  it('keeps moving while idle motion is on, and pause stops only the idle motion', async () => {
+    const { container, renderer, scene } = await make();
     run(8000);
     const a = container.dataset.rollIdle;
     run(1000);
@@ -77,8 +77,8 @@ describe('createRollScene', () => {
     scene.dispose();
   });
 
-  it('stops drawing while off screen or hidden', () => {
-    const { container, renderer, scene } = make();
+  it('stops drawing while off screen or hidden', async () => {
+    const { container, renderer, scene } = await make();
     run(500);
     scene.setInView(false);
     const calls = vi.mocked(renderer.render).mock.calls.length;
@@ -94,19 +94,20 @@ describe('createRollScene', () => {
     scene.dispose();
   });
 
-  it('reports a lost context', () => {
+  it('reports a lost context', async () => {
     const onContextLost = vi.fn();
-    const { container, scene } = make({ onContextLost });
+    const { container, renderer, scene } = await make({ onContextLost });
     container.querySelector('canvas')!.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     expect(onContextLost).toHaveBeenCalledOnce();
     scene.dispose();
+    expect(renderer.forceContextLoss, 'the context is already gone').not.toHaveBeenCalled();
   });
 
-  it('disposes geometries, materials, textures and the renderer, and removes the canvas', () => {
+  it('disposes geometries, materials, textures and the renderer, and removes the canvas', async () => {
     const geo = vi.spyOn(THREE.BufferGeometry.prototype as BufferGeometry, 'dispose');
     const mat = vi.spyOn(THREE.Material.prototype as Material, 'dispose');
     const tex = vi.spyOn(THREE.Texture.prototype, 'dispose');
-    const { container, renderer, scene } = make();
+    const { container, renderer, scene } = await make();
     scene.dispose();
     scene.dispose();
     expect(geo.mock.calls.length).toBeGreaterThanOrEqual(3);
@@ -115,5 +116,70 @@ describe('createRollScene', () => {
     expect(renderer.dispose).toHaveBeenCalledOnce();
     expect(renderer.forceContextLoss).toHaveBeenCalledOnce();
     expect(container.querySelector('canvas')).toBeNull();
+  });
+});
+
+describe('getting ready without blocking', () => {
+  it('compiles the shaders before the first frame, and reports that frame once', async () => {
+    const order: string[] = [];
+    const renderer = fake();
+    renderer.compileAsync = vi.fn(async () => void order.push('compile'));
+    vi.mocked(renderer.render).mockImplementation(() => void order.push('render'));
+    const onFirstFrame = vi.fn();
+    const { scene } = await make({ createRenderer: () => renderer, onFirstFrame });
+    run(500);
+    expect(order.slice(0, 2)).toEqual(['compile', 'render']);
+    expect(onFirstFrame).toHaveBeenCalledOnce();
+    scene.dispose();
+  });
+
+  it('is abandoned cleanly when the caller has gone', async () => {
+    const container = document.createElement('div');
+    const renderer = fake();
+    const scene = await createRollScene({ container, createRenderer: () => renderer, isCancelled: () => true });
+    expect(scene).toBeNull();
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(renderer.render).not.toHaveBeenCalled();
+    expect(renderer.dispose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the pointer', () => {
+  const move = (target: EventTarget, clientX: number) =>
+    target.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY: 10, bubbles: true }));
+
+  async function ready() {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('pointer: fine') }));
+    const made = await make();
+    made.container.querySelector('canvas')!.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 100 }) as DOMRect;
+    run(3000);
+    const lean = () => Number(made.container.dataset.rollPointer);
+    return { ...made, lean };
+  }
+
+  it('leans towards a mouse over the visual and settles back when it leaves', async () => {
+    const { container, scene, lean } = await ready();
+    move(container, 200);
+    run(1500);
+    expect(lean()).toBeGreaterThan(0.05);
+    container.dispatchEvent(new Event('pointerleave'));
+    run(3000);
+    expect(lean()).toBeCloseTo(0, 2);
+    scene.dispose();
+  });
+
+  it('ignores a mouse elsewhere on the page, and any mouse while paused', async () => {
+    const { container, scene, lean } = await ready();
+    move(window, 200);
+    run(1500);
+    expect(lean()).toBeCloseTo(0, 2);
+    scene.setIdle(false);
+    run(3000);
+    move(container, 200);
+    run(1500);
+    expect(lean()).toBeCloseTo(0, 2);
+    expect(container.dataset.loop).toBe('stopped');
+    scene.dispose();
   });
 });

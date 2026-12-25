@@ -38,3 +38,26 @@ describe('spiralPoints', () => {
     expect(Math.abs(last.y)).toBeLessThan(HALF_HEIGHT * 0.3);
   });
 });
+
+describe('the hand-made likeness', () => {
+  it('is flatter underneath than on top, as the slices in the photographs are', () => {
+    const pts = outlinePoints(256, 11, 0);
+    const top = Math.max(...pts.map((p) => p.y));
+    const bottom = -Math.min(...pts.map((p) => p.y));
+    expect(bottom).toBeLessThan(top * 0.95);
+  });
+
+  it('has cream bands of uneven width', () => {
+    const pts = spiralPoints(1200);
+    const crossings: number[] = [];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      if (a.y > 0 && a.x > 0 !== b.x > 0) crossings.push(b.y);
+    }
+    const bands = crossings.slice(1).map((y, i) => crossings[i]! - y);
+    expect(bands.length).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...bands)).toBeGreaterThan(0.14);
+    expect(Math.max(...bands) / Math.min(...bands)).toBeGreaterThan(1.15);
+  });
+});
