@@ -28,7 +28,7 @@ export function Process() {
   const live = !reduced && fits;
   const [failed, setFailed] = useState(false);
   const { step, playing } = useProcessMoment(root, steps.length, live);
-  useSegmentPlayback(video, step, steps.length, playing && !failed);
+  useSegmentPlayback(video, playing && !failed && step === 1);
 
   const poster = publicUrl(clip.poster!);
   const still = (
