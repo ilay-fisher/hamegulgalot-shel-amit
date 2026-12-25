@@ -12,6 +12,7 @@ import { copy } from '../../content/copy';
 import { media, publicUrl } from '../../content/media';
 import { createLogger } from '../../lib/logger';
 import { usePrefersReducedMotion } from '../../lib/motion';
+import { useKeepStep } from './useKeepStep';
 import { useProcessMoment } from './useProcessMoment';
 import { useSegmentPlayback } from './useSegmentPlayback';
 import { useStageFits } from './useStageFits';
@@ -30,6 +31,7 @@ export function Process() {
   const live = !reduced && fits;
   const [failed, setFailed] = useState(false);
   const { step, playing } = useProcessMoment(root, steps.length, live);
+  useKeepStep(root, steps.length, live);
   useSegmentPlayback(video, playing && !failed && step === 1);
 
   const poster = publicUrl(clip.poster!);

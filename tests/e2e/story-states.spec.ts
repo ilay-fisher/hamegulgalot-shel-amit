@@ -214,6 +214,8 @@ test('develops the still once and keeps the step across the short-screen thresho
   await scrollProcess(page, 0.5);
   await expect(section).toHaveAttribute('data-step', '2');
   await expect.poll(() => armed).toBe(1);
+  // A visitor rests here before turning the screen.
+  await page.waitForTimeout(500);
 
   await page.setViewportSize({ width: 1440, height: 500 });
   await expect(section).not.toHaveAttribute('data-step');

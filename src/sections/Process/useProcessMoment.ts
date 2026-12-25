@@ -9,7 +9,7 @@
  *   waits for it, so the two never move at the same time.
  */
 import { useGSAP } from '@gsap/react';
-import { useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { gsap, ScrollTrigger } from '../../lib/gsap';
 import { createLogger } from '../../lib/logger';
 import { SPRING_SOFT, settleTime, springEase } from '../../lib/spring';
@@ -40,6 +40,8 @@ export function useProcessMoment(
   const [step, setStep] = useState(0);
   const [inView, setInView] = useState(false);
   const [developed, setDeveloped] = useState(false);
+  // Once per page load: a layout switch rebuilds the triggers but must not replay the print.
+  const armed = useRef(false);
 
   useGSAP(
     () => {
@@ -67,20 +69,24 @@ export function useProcessMoment(
       );
 
       // The print develops once, when the frame is well into view; playback follows it.
-      gsap.set(film, { filter: PRINT, scale: 1.06 });
-      const develop = gsap
-        .timeline({ paused: true, onComplete: () => setDeveloped(true) })
-        .to(film, { filter: DEVELOPED, duration: 1.6, ease: 'power1.inOut', clearProps: 'filter' }, 0)
-        .to(film, { scale: 1, duration: settleTime(SPRING_SOFT), ease: springEase(SPRING_SOFT) }, 0);
-      ScrollTrigger.create({
-        trigger: section,
-        start: 'top 45%',
-        once: true,
-        onEnter: () => {
-          log.info('moment armed');
-          develop.play();
-        },
-      });
+      if (armed.current) setDeveloped(true);
+      else {
+        gsap.set(film, { filter: PRINT, scale: 1.06 });
+        const develop = gsap
+          .timeline({ paused: true, onComplete: () => setDeveloped(true) })
+          .to(film, { filter: DEVELOPED, duration: 1.6, ease: 'power1.inOut', clearProps: 'filter' }, 0)
+          .to(film, { scale: 1, duration: settleTime(SPRING_SOFT), ease: springEase(SPRING_SOFT) }, 0);
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top 45%',
+          once: true,
+          onEnter: () => {
+            armed.current = true;
+            log.info('moment armed');
+            develop.play();
+          },
+        });
+      }
       ScrollTrigger.create({
         trigger: section,
         start: 'top 45%',
