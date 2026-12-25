@@ -105,6 +105,9 @@ for (const [width, height] of [[320, 640], [375, 667]] as const) {
     const box = (await page.locator('[data-hero-visual]').boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(140);
     expect(box.y + box.height).toBeLessThanOrEqual(floor);
+    // And the tighter rows never push the headline under the fixed header.
+    const header = (await page.locator('header').first().boundingBox())!;
+    expect((await page.locator('h1').boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
   });
 }
 

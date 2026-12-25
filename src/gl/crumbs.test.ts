@@ -57,3 +57,10 @@ describe('crumbs that read as crumbs', () => {
     expect(front.filter((c) => c.gap < 0.4).length / front.length).toBeGreaterThan(0.65);
   });
 });
+
+describe('cream crumbs', () => {
+  it('are only ever small, so none reads as a pale pebble', () => {
+    const cream = layoutCrumbs(110).filter((c) => c.cream);
+    expect(Math.max(...cream.map((c) => c.size))).toBeLessThan(0.06);
+  });
+});
