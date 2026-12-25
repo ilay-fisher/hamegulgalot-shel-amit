@@ -59,7 +59,7 @@ describe('SmoothScroll lifecycle', () => {
     expect(scrollTo).toHaveBeenLastCalledWith(expect.any(Number), { immediate: true });
     scrollTo.mockClear();
     fireEvent.click(screen.getByText('go'), { detail: 1 });
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.any(Number), { immediate: false });
     unmount();
   });
 

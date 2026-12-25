@@ -1,6 +1,6 @@
 /** The frame around the sections: skip link, header, main, footer and action bar. */
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { copy } from '../../content/copy';
 import { Shell } from './Shell';
 
@@ -15,20 +15,13 @@ describe('Shell (R1, R2, R4)', () => {
     expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
   });
 
-  it('orders the header as it is seen: links first on wide screens, brand first on narrow', () => {
-    const first = () =>
-      [...screen.getByRole('banner').querySelectorAll('a:not(.skip-link)')][0]!.textContent;
-    const wide = render(<Shell>body</Shell>);
-    expect(first()).toBe(copy.nav.links[0].label);
-    wide.unmount();
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('max-width'),
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
+  it('carries the brand before and after the links, one copy for each layout', () => {
     render(<Shell>body</Shell>);
-    expect(first()).toBe(copy.nav.brand);
-    vi.unstubAllGlobals();
+    const names = [...screen.getByRole('banner').querySelectorAll('a:not(.skip-link)')].map(
+      (a) => a.textContent,
+    );
+    expect(names[0]).toBe(copy.nav.brand);
+    expect(names[4]).toBe(copy.nav.brand);
   });
 
   it('nav carries the brand, the three anchor links and a CTA', () => {
@@ -42,7 +35,7 @@ describe('Shell (R1, R2, R4)', () => {
     }
     expect(copy.nav.links.map((l) => l.target)).toEqual(['process', 'trust', 'coffee']);
     const header = screen.getByRole('banner');
-    expect(within(header).getByRole('link', { name: copy.nav.brand })).toBeInTheDocument();
+    expect(within(header).getAllByRole('link', { name: copy.nav.brand })).toHaveLength(2);
     expect(within(header).getByRole('link', { name: /להזמנה בוואטסאפ/ })).toBeInTheDocument();
   });
 

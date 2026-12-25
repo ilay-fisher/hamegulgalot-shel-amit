@@ -28,10 +28,10 @@ const STILLS = {
   'coffee-1': { from: 'photo-09.jpeg', crop: [0, 20, 768, 960], widths: [480, 768], alt: ALT.coffee },
   'coffee-2': { from: 'photo-11.jpeg', crop: [0, 30, 768, 960], widths: [480, 768], alt: ALT.coffee },
   // photo-08 and photo-10 are left out: the dark table turns those boxes teal and dim under any grade.
-  'boxes-1': { from: 'photo-03.jpeg', crop: [0, 0, 768, 960], widths: [480, 768], alt: ALT.boxes },
+  'boxes-1': { from: 'photo-03.jpeg', crop: [0, 0, 768, 1024], widths: [480, 768], alt: ALT.boxes },
   'boxes-2': { from: 'photo-02.jpeg', crop: [0, 0, 768, 960], widths: [480, 768], alt: ALT.boxes },
-  'box-top': { from: 'photo-07.jpeg', crop: [0, 90, 768, 768], widths: [480, 768], alt: ALT.singleBox },
-  'box-top-2': { from: 'photo-04.jpeg', crop: [0, 110, 768, 768], widths: [480, 768], alt: ALT.singleBox },
+  'box-top': { from: 'photo-07.jpeg', crop: [0, 60, 768, 880], widths: [480, 768], alt: ALT.singleBox },
+  'box-top-2': { from: 'photo-04.jpeg', crop: [0, 0, 768, 1024], widths: [480, 768], alt: ALT.singleBox },
 };
 
 const VIDEO = { from: 'spread-landscape-1024x576.mp4', crop: 'crop=576:720:0:250', width: 576, height: 720 };

@@ -155,7 +155,7 @@
     "source": "input/photos/photo-03.jpeg",
     "alt": "מגולגלות ארוזות בקופסאות שקופות",
     "width": 768,
-    "height": 960,
+    "height": 1024,
     "files": [
       {
         "src": "media/boxes-1-480.avif",
@@ -231,7 +231,7 @@
     "source": "input/photos/photo-07.jpeg",
     "alt": "מגולגלות מסודרות בקופסה שקופה",
     "width": 768,
-    "height": 768,
+    "height": 880,
     "files": [
       {
         "src": "media/box-top-480.avif",
@@ -269,7 +269,7 @@
     "source": "input/photos/photo-04.jpeg",
     "alt": "מגולגלות מסודרות בקופסה שקופה",
     "width": 768,
-    "height": 768,
+    "height": 1024,
     "files": [
       {
         "src": "media/box-top-2-480.avif",

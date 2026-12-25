@@ -1,4 +1,4 @@
-// Evidence screenshots of the built site: full page and first screen at 1440, 768 and 390.
+// Evidence screenshots of the built site: full page and first screen at six widths.
 // Run `npm run build` first, then: E2E_PORT=4170 node scripts/shots.mjs [outDir]
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -16,14 +16,14 @@ try {
     await new Promise((r) => setTimeout(r, 200));
   }
   const browser = await chromium.launch();
-  for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
+  for (const [width, height] of [[1440, 900], [1024, 768], [900, 800], [768, 1024], [390, 844], [320, 640]]) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(url);
     await page.locator('h1').waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     await page.screenshot({ path: `${out}/first-${width}.png` });
-    if (width !== 768) {
+    if (width === 1440 || width === 390) {
       await page.keyboard.press('Tab');
       await page.screenshot({ path: `${out}/focus-skip-${width}.png` });
       await page.evaluate(() => document.activeElement?.blur());

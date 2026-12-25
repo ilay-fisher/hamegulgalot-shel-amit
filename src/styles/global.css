@@ -1,16 +1,19 @@
 /* Project rules on top of the kit: RTL fixes, the two-row nav, the mobile action bar, press motion. */
 
-/* Height of the fixed header and of the action bar; system.css pads every section with them. */
+/* Height of the fixed header and of the action bar; system.css pads every section with them. One
+   breakpoint, 900px (DECISIONS D17). */
 @media (max-width: 900px) {
   :root { --nav: 96px; }
 }
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   :root { --bar: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  /* A control that takes focus is scrolled clear of the action bar, not under it. */
+  html { scroll-padding-bottom: var(--bar); }
 }
 
 /* ---------------------------------------------------------------- skip link: a compact pill at the
    start of the header. The kit hides it until focus; these beat the kit's `left`, width and colours. */
-.site-nav .skip-link { left: auto; inset-inline-start: max(var(--gut), (100% - var(--container)) / 2); }
+.site-nav .skip-link { inset-inline-end: auto; inset-inline-start: max(var(--gut), (100% - var(--container)) / 2); }
 .site-nav .skip-link:focus {
   inset-block-start: var(--s-2);
   z-index: 60;
@@ -26,42 +29,50 @@
 main > section[tabindex='-1']:focus { outline: none; }
 main:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -4px; }
 
-/* ---------------------------------------------------------------- nav: links, name, CTA */
+/* ---------------------------------------------------------------- nav: links, name, CTA.
+   Items are placed in DOM order, so focus order and visual order cannot differ. The name is in the
+   DOM twice (before and after the links) and each layout shows one of them. */
 .site-nav .nav__bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-areas: 'links brand cta';
   align-items: center;
   gap: var(--s-4);
 }
-.site-nav .nav__links { display: flex; grid-area: links; justify-content: flex-start; }
-.site-nav .nav__logo { grid-area: brand; min-height: 44px; }
-.site-nav .nav__actions { display: flex; grid-area: cta; justify-self: end; }
+.site-nav .nav__links { display: flex; justify-content: flex-start; }
+.site-nav .nav__logo { min-height: 44px; }
+.site-nav .nav__logo--narrow { display: none; }
+.site-nav .nav__actions { display: flex; justify-self: end; }
 .site-nav .nav__link { align-self: center; height: 44px; }
+/* The outer link's text sits on the content edge, as the button does on the other side. */
+.site-nav .nav__link:first-child { padding-inline-start: 0; }
+.site-nav .nav__link:first-child::before { inset-inline-start: 0; }
+@media (min-width: 901px) and (max-width: 1023px) {
+  .site-nav .nav__link { padding-inline: var(--s-2); }
+  .site-nav .nav__link:first-child { padding-inline-start: 0; }
+  .site-nav.nav:not(.is-open) .nav__links { display: flex; }
+}
 /* The underline draws from the inline start and leaves towards the end. transform-origin has no logical
    keyword, so the rtl page names the physical side. */
 [dir='rtl'] .site-nav .nav__link::before { transform-origin: left; }
 [dir='rtl'] .site-nav .nav__link:is(:hover, :focus-visible)::before { transform-origin: right; }
 @media (max-width: 900px) {
   .site-nav .nav__bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'brand cta' 'links links';
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 48px 44px;
     align-content: center;
-    gap: 0 var(--s-3);
+    gap: 0;
   }
-  .site-nav .nav__logo { justify-self: start; }
-  .site-nav .nav__links { justify-content: space-between; }
+  .site-nav .nav__logo--narrow { display: inline-flex; justify-self: start; }
+  .site-nav .nav__logo--wide { display: none; }
+  .site-nav.nav:not(.is-open) .nav__links { display: flex; justify-content: space-between; }
   .site-nav .nav__link { padding-inline: 0; font-size: 15px; }
   .site-nav .nav__link::before { inset-inline: 0; }
-}
-@media (max-width: 768px) {
   .site-nav.nav:not(.is-open) .nav__actions { display: none; }
 }
 
 /* ---------------------------------------------------------------- mobile action bar */
 .actionbar { display: none; }
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .actionbar {
     position: fixed;
     inset-inline: 0;

@@ -28,7 +28,7 @@ describe('copy.ts matches docs/COPY.md', () => {
     expect(md).toContain(`- title: \`${copy.meta.title}\``);
     expect(md).toContain(`- fact line: \`${copy.hero.facts}\``);
     expect(md).toContain(`- prefilled message: \`${copy.whatsapp.message}\``);
-    expect(copy.hero.facts).toBe('מטבח כשר · כל המוצרים בד״ץ · חלב ישראל');
+    expect(copy.hero.facts).toBe('מטבח כשר · כל חומרי הגלם בהשגחת בד״ץ · חלב ישראל');
     expect(copy.trust.items).toHaveLength(3);
     expect(copy.boxes.text).toContain(copy.boxes.latin);
   });

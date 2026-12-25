@@ -32,6 +32,26 @@
     object-position: 55% 52%;
   }
 }
+/* Tablets: a fixed shape instead of the leftover height, so both slices stay whole. The hero may
+   grow past one screen; the words and the button stay on the first one. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  /* The kit fixes the hero at one screen; let it take the picture's height instead of spilling. */
+  main > section.hero.hero--split {
+    height: auto;
+    min-height: 100svh;
+  }
+  .hero.hero--split > .wrap,
+  .hero.hero--split > .wrap > .hero-text {
+    height: auto;
+  }
+  .hero__frame {
+    flex: none;
+  }
+  .hero__frame > .hero__media {
+    flex: none;
+    aspect-ratio: 4 / 3;
+  }
+}
 @media (max-width: 639px) {
   .hero__text > * + * {
     margin-top: var(--s-3);

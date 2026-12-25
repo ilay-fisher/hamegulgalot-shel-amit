@@ -28,8 +28,11 @@ The brand mark is the `ring`.
 
 ## Layout
 - Nav (`nav-split`, dealt again from `nav-mega`, which needs a menu panel this one-page site has no
-  content for): links at the start, name in the middle, button at the end. At 900px and under the
-  links take a second row (and the name moves ahead of them in the DOM, so focus order matches); at 768px and under the button moves to the bottom action bar.
+  content for). One breakpoint, 900px (D17): above it one row of links, name, button; at and under it
+  the name row and the links row, with the button in the bottom action bar. The name is in the DOM
+  twice, one copy per layout, so focus order equals visual order without reordering.
+- Keyboard activation of an anchor link jumps; a pointer click glides and any key, wheel or touch
+  stops it (D17).
 - Hero `hero--split`: text in the start column, photograph in the other. The dealt hero was
   `product`, which needs a wide photograph; every original is portrait and D4 forbids extending them.
 - Media: the two packed-box pictures come from photo-03 and photo-02; photo-08 and photo-10 stay teal and

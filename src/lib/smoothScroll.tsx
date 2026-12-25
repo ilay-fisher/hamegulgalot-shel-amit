@@ -6,6 +6,7 @@
  * ScrollTrigger kept in sync. Anchor links (`#about`) and deep links (`/#contact`) go through an anchor tracker that
  * keeps re-reading the target's real position until the page has been quiet, so a late layout shift (an image, a
  * font, a lazy section) cannot leave the visitor in the wrong place; any wheel, touch or key press cancels it.
+ * A link activated from the keyboard jumps instead of gliding (DECISIONS D17).
  *
  * Inner scrollers (`data-scroll-area`, see `scrollArea.ts`) are excluded from smoothing so they scroll natively.
  * Under `prefers-reduced-motion: reduce` there is no Lenis: scrolling is native and the tracker jumps instantly.
@@ -105,19 +106,31 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       const target = document.getElementById(id);
       if (target?.hasAttribute('tabindex')) target.focus({ preventScroll: true });
       history.replaceState(null, '', hash);
-      log.debug('anchor jump', { id });
-      track(id, reduced);
+      // `detail` is 0 when the link was activated from the keyboard: no glide to race with Tab (D17).
+      const jump = reduced || e.detail === 0;
+      log.debug('anchor jump', { id, jump });
+      if (jump) {
+        const y = targetOf(id)!;
+        if (lenis) lenis.scrollTo(y, { immediate: true });
+        else window.scrollTo({ top: y, behavior: 'instant' });
+      }
+      track(id, jump);
     };
     document.addEventListener('click', onClick);
     // The visitor taking the wheel, the screen, the mouse or the keyboard always wins over a tracked scroll.
     const cancel = () => {
       if (!tracker) return;
       stopTracking();
-      // Lenis keeps animating a programmatic scroll on its own; freeze it where it is so the visitor takes over.
-      if (lenis?.isScrolling) lenis.scrollTo(lenis.scroll, { immediate: true, force: true });
+      // Lenis keeps animating a programmatic scroll on its own; stop and restart it so the visitor takes over.
+      // (`scrollTo(lenis.scroll)` does nothing mid-glide: Lenis returns early when the target equals its own.)
+      if (lenis?.isScrolling === 'smooth') {
+        lenis.stop();
+        lenis.start();
+      }
     };
     const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
-    inputs.forEach((n) => window.addEventListener(n, cancel, { passive: true }));
+    // Capture phase: the glide is stopped before Lenis applies this same wheel or touch event.
+    inputs.forEach((n) => window.addEventListener(n, cancel, { capture: true, passive: true }));
 
     // Deep link: land on the hash target once content has laid out (instant jump, also under reduced motion).
     if (!deepLinked.current && location.hash.length > 1) {
@@ -132,7 +145,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     return () => {
       stopTracking();
       document.removeEventListener('click', onClick);
-      inputs.forEach((n) => window.removeEventListener(n, cancel));
+      inputs.forEach((n) => window.removeEventListener(n, cancel, { capture: true }));
       if (tick) {
         gsap.ticker.remove(tick);
         // lagSmoothing is global to GSAP: hand it back with its default values.
