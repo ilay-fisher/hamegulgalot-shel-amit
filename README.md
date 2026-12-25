@@ -1,0 +1,34 @@
+# המגולגלות של עמית
+
+A one-page Hebrew website for home-made chocolate rolls filled with Kinder cream. The page shows the product with a real-time 3D roll, tells how it is made, states the kosher and hygiene promise, and invites the visitor to a WhatsApp conversation.
+
+## Stack
+React 19, Vite, TypeScript, plain CSS tokens, GSAP + ScrollTrigger, Lenis smooth scroll, three.js. Tests with Vitest, Playwright and axe.
+
+## Run
+```bash
+npm install
+npm run dev
+```
+
+## Test
+```bash
+npm run ci
+```
+`npm run ci` runs a clean install, lint, typecheck, unit tests, the production build and the end-to-end tests. CI runs locally; there are no GitHub Actions for tests.
+
+## Deploy
+GitHub Pages, static build. Set `VITE_BASE=/hamegulgalot-shel-amit/` for the Pages build. Deployment needs the owner's approval.
+
+## Folder map
+```
+docs/        requirements, decisions, plan, copy, status board, evidence screenshots
+input/       original photos and videos from the owner (gitignored)
+public/      processed media and static files
+src/         application code (lib, components, sections, gl, styles, content)
+tests/       unit and e2e tests
+scripts/     ci and asset scripts
+```
+
+## How the work is organised
+See `docs/PLAN.md` for the workstreams and `docs/STATUS.html` for the live status board.

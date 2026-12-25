@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status — hamegulgalot-shel-amit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#f6f1ea;color:#2a1a12}
+  main{max-width:1100px;margin:0 auto;padding:32px 20px}
+  h1{margin:0 0 4px} .sub{color:#6b5446;margin:0 0 24px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 28px}
+  .flow span{background:#fff;border:1px solid #d9cbbd;border-radius:8px;padding:6px 12px}
+  .flow b{color:#9a7b66}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid #d9cbbd;border-radius:12px;padding:16px}
+  .card h2{font-size:18px;margin:0 0 6px}
+  .tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+  .planned{background:#eee6dc}.building{background:#ffe2a8}.review{background:#cfe3ff}.merged{background:#cdeccb}.blocked{background:#ffc9c2}
+  ul{margin:6px 0 0;padding-left:18px} li{margin:2px 0}
+  .q{background:#fff8e6;border:1px solid #ecd9a0;border-radius:12px;padding:16px;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>המגולגלות של עמית — status board</h1>
+<p class="sub">Updated 2026-12-25 after kickoff. Each card is one workstream. Tags: planned, building, in review, merged, blocked.</p>
+
+<div class="flow">
+  <span>Kickoff ✓</span><b>→</b><span>WS0 Foundation</span><b>→</b><span>Design checkpoint</span><b>→</b>
+  <span>WS1 3D roll ∥ WS2 Story ∥ WS3 Trust + close</span><b>→</b><span>WS4 Polish + gates</span><b>→</b><span>Full verification</span><b>→</b><span>Deploy (ask first)</span>
+</div>
+
+<div class="grid">
+  <div class="card"><span class="tag merged">done</span><h2>Kickoff</h2>
+    <ul><li>Inputs read: 13 photos, 2 videos</li><li>Portfolio and SafeSurf animation work traced</li><li>Owner answered 4 questions (D2–D5)</li><li>Tooling present: git, node 24, gh, docker, Playwright browsers</li></ul></div>
+  <div class="card"><span class="tag building">building</span><h2>WS0 Foundation</h2>
+    <ul><li>Branch <code>feat/ws0-foundation</code>, port 3000</li><li>Scaffold, tokens, shell, WhatsApp CTA, smooth scroll, logger, tests, <code>npm run ci</code>, graded media</li><li>PR: —</li></ul></div>
+  <div class="card"><span class="tag planned">planned</span><h2>WS1 3D roll hero</h2>
+    <ul><li>Branch <code>feat/ws1-roll-3d</code>, port 3001</li><li>three.js spiral roll, crumbs, scroll link, still fallback</li></ul></div>
+  <div class="card"><span class="tag planned">planned</span><h2>WS2 Story sections</h2>
+    <ul><li>Branch <code>feat/ws2-story</code>, port 3002</li><li>How it is made (video moment), next to coffee</li></ul></div>
+  <div class="card"><span class="tag planned">planned</span><h2>WS3 Trust and close</h2>
+    <ul><li>Branch <code>feat/ws3-trust-close</code>, port 3003</li><li>Trust statement, boxes, closing CTA</li></ul></div>
+  <div class="card"><span class="tag planned">planned</span><h2>WS4 Polish and gates</h2>
+    <ul><li>Branch <code>feat/ws4-polish</code>, port 3004</li><li>SEO, OG, favicon, 404, Lighthouse, taste gate</li></ul></div>
+</div>
+
+<div class="q">
+  <b>Open questions for the owner</b>
+  <ul>
+    <li>OPEN-1: confirm the copy facts read from the photos (end of <code>COPY.md</code>).</li>
+    <li>OPEN-2: deploy to GitHub Pages needs a go-ahead and a public repository.</li>
+    <li>OPEN-3: approve installing the official GSAP ScrollTrigger skill and a Lenis skill (optional).</li>
+  </ul>
+  <b>Placeholders</b>: none.
+</div>
+</main>
+</body>
+</html>

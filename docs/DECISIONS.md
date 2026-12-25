@@ -1,0 +1,66 @@
+# Decisions — המגולגלות של עמית
+
+Each entry gives the choice, the alternatives that were considered and the reason. Builders and verifiers cite these IDs.
+
+## D1 — Project and repository name
+**Choice:** `hamegulgalot-shel-amit`, a private GitHub repository under `ilay-fisher`.
+**Alternatives:** `amit-rolls`, `kinder-rolls`.
+**Why:** It is the transliteration of the site name the owner gave, so the repository, the folder and the site read as one thing.
+
+## D2 — Hero is a real-time 3D roll (owner's answer, 2026-12-25)
+**Choice:** A procedural spiral roll in plain three.js with crumbs, with a still-photo fallback.
+**Alternatives:** A photo cut-out in 2.5D; building both and choosing later.
+**Why:** The owner asked for a 3D roll with flying crumbs and picked this option. The `design-taste-frontend` skill bans shader effects and scenes on food sites, but it allows a product render "when the brief asks for 3D". This brief asks for it, so the WebGL use is inside the skill's rules: one WebGL context, the product itself, no shader ground.
+
+## D3 — No prices or order details on the site (owner's answer)
+**Choice:** The site shows the product, the process and the trust statement. Price, box sizes, flavours and delivery are asked in WhatsApp.
+**Alternatives:** Placeholder slots; real details typed by the owner.
+**Why:** Nothing is invented, and the single action of the page stays "send a WhatsApp message".
+
+## D4 — Real photos, graded and cropped (owner's answer)
+**Choice:** Only the 13 photos and 2 videos in `input/`, colour-graded and tightly cropped to one consistent warm look.
+**Alternatives:** Adding AI studio shots; using the photos untouched.
+**Why:** The product is home-made; real pictures are the honest proof. The `design-taste-frontend` photo counts for a "place" (12–20) do not apply: the page is the 3-screen-per-idea short product page sized to the 13 frames that exist.
+
+## D5 — Hosting on GitHub Pages (owner's answer)
+**Choice:** Static build deployed to GitHub Pages. The repository stays private during the build and is made public only at deploy time, after the owner's go-ahead.
+**Alternatives:** Vercel free subdomain; local only.
+**Why:** The owner chose it. Pages on a free account needs a public repository, and going public is an outward action, so it waits for an explicit yes. Vite `base` is configurable through `VITE_BASE` so the same build works locally (`/`) and on Pages (`/hamegulgalot-shel-amit/`).
+
+## D6 — Scroll animation: the owner's brief wins over two skill rules
+**Conflict:** `design-taste-frontend` §6 says "never a card, row or tile that fades in on scroll; no fade-in on every section", and allows scroll-linked motion only inside a dealt moment. The owner explicitly asked for smooth scrolling animations and for the portfolio's patterns to be reused, and the portfolio uses a `Reveal` component.
+**Choice:**
+- Lenis smooth scroll site-wide (portfolio `lib/smoothScroll`).
+- The 3D roll is scroll-linked inside the hero (it is the product render, D2).
+- One or two dealt moments from the taste skill (photo- or type-led) in their own sections.
+- `Reveal` is allowed only on section headings and on whole pictures, once, with the portfolio's soft spring. Never on cards, list rows or every element, and never on text parallax.
+**How it is recorded for the gate:** the taste gate's `scroll-reveal` / `scroll-linked` findings for those specific elements are waived in `.taste-skill/waivers.json` with the reason "owner brief asks for scroll animation, DECISIONS D6". Any other finding is fixed, not waived.
+
+## D7 — Real WhatsApp number is shown
+**Conflict:** `design-taste-frontend` house rule 9 forbids a phone in a real format.
+**Choice:** The CTA links to the owner's real number, 055-6644586 (`wa.me/972556644586`).
+**Why:** The owner gave the number and the CTA is the whole purpose of the site. The gate's `phone-number` finding is waived with the reason "owner's own number, DECISIONS D7". No street address, postcode or company number is shown.
+
+## D8 — Animation stack: reuse the owner's portfolio, not a new invention
+**Choice:** React 19 + Vite + TypeScript + plain CSS tokens; `gsap` (ScrollTrigger), `@gsap/react`, `lenis`, `three` (no react-three-fiber). Port from `/Users/ilayfisher/Documents/ilay-fisher-portfolio/src`: `lib/{spring,smoothScroll,anchorTracker,scrollArea,gsap,motion,logger,lazyGl}`, `components/Reveal/`, the motion tokens in `styles/tokens.css`, and the tests beside them. From `/Users/ilayfisher/StudioProjects/surf_site/src`: the Hebrew `dir` handling and `motion/arbiter.ts` (one loud moment at a time).
+**Alternatives:** framer-motion (SafeSurf's stack); CSS scroll-driven animations only; react-three-fiber.
+**Why:** The owner said "don't invent the wheel". The portfolio already has Lenis + GSAP + three with tests, reduced-motion handling and a written `docs/ANIMATION_GUIDE.md`, which builders read first. Its rules carry over: two springs only (soft 90/12, snappy 520/30), one loud motion at a time, `gsap.fromTo` never `from` on hidden elements, test the production build.
+**Skills builders must load:** `impeccable`, `design-taste-frontend`, and the installed animation skills `animate`, `choreograph`, `animation-performance`, `review-animations` (these are the ones the owner refers to; they are installed from `emilkowalski/skills`).
+**Skills found for smooth scroll, not installed yet (OPEN-3):** `greensock/gsap-skills@gsap-scrolltrigger` (official GSAP, about 120K installs), `saikiranreddy18/lenis-agent-skills@lenis-gsap`, `cloudai-x/threejs-skills`. They are third-party instruction files, so installing them waits for the owner's approval. The build does not depend on them.
+
+## D9 — Page kind for the taste skill
+**Choice:** kind `product`, page type `product`, site-kind `other`.
+**Alternatives:** `place`.
+**Why:** Nothing happens at a door: it is a home kitchen and orders go through WhatsApp. A "place" plan would need an address and opening hours that do not exist.
+
+## D10 — Testing stack and CI
+**Choice:** Vitest + Testing Library (jsdom), Playwright (chromium, 1440 and 390, serial project for WebGL tests as in the portfolio), `@axe-core/playwright`, Lighthouse at the polish stage. CI is one local command, `npm run ci`; there are no GitHub Actions workflows except the Pages deploy added at deploy time.
+**Why:** It is the stack of `claude_sites/CLAUDE.md`, and the portfolio's `@gl-heavy` serial project already solves flaky WebGL tests.
+
+## D11 — Commit identity
+**Choice:** The repository's local git identity uses the GitHub no-reply address, never the machine's personal email.
+**Why:** The repository becomes public at deploy time (D5).
+
+## D12 — Copy ownership and Hebrew review
+**Choice:** The manager owns `docs/COPY.md`. Builders paste it word for word and never write Hebrew themselves. A fresh reviewer reads the copy as a native speaker before the first publish.
+**Why:** Global rule: non-English deliverables get a native-reader review, and invented claims are forbidden.

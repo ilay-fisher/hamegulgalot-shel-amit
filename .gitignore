@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+input/
+test-results/
+playwright-report/
+.taste-skill/chrome-*/
+shots/
+.DS_Store
+*.log
