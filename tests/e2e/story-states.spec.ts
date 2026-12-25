@@ -205,3 +205,30 @@ test('never crops the process picture to a strip: it is usable or the layout is 
     expect(box.width / box.height, size).toBeCloseTo(0.8, 1);
   }
 });
+
+test('develops the still once and keeps the step across the short-screen threshold', async ({ page }) => {
+  let armed = 0;
+  page.on('console', (m) => m.text().includes('moment armed') && armed++);
+  await open(page, './?log=info');
+  const section = page.locator('#process');
+  await scrollProcess(page, 0.5);
+  await expect(section).toHaveAttribute('data-step', '2');
+  await expect.poll(() => armed).toBe(1);
+
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await expect(section).not.toHaveAttribute('data-step');
+  await expect(section.locator('li').nth(1)).toBeInViewport({ ratio: 0.9 });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(section).toHaveAttribute('data-step', '2');
+  await page.waitForTimeout(600);
+  await expect(section).toHaveAttribute('data-step', '2');
+  await expect(section.locator('.process__still')).toHaveCSS('filter', 'none');
+
+  await scrollProcess(page, 0.05);
+  await expect(section).toHaveAttribute('data-step', '1');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await scrollProcess(page, 0.5);
+  await page.waitForTimeout(600);
+  expect(armed).toBe(1);
+});
