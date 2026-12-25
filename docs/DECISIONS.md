@@ -107,3 +107,9 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 - Boxes (WS3): `boxes-1`, `boxes-2`, `box-top-2`.
 **Small items carried from the WS0 verification:** WS1 fixes the hero at 600–1023 px (the visual must sit whole in the first screen) and the fact line wrap at 320 px (no dangling separator); WS4 groups the header links at 600–900 px.
 **Accessibility bar:** WCAG 2.1 AA. axe runs with the WCAG A and AA tags plus best-practices; AAA rules such as `color-contrast-enhanced` are not criteria.
+
+## D19 — The hero roll keeps moving, with a pause control
+**Choice:** The roll's idle rotation and the crumbs' drift run continuously while the hero is on screen. A small icon-only pause/play button sits on the hero visual; its accessible names are in `COPY.md` §1. Pausing stops the idle motion and the scroll-linked motion stays (it moves only when the visitor scrolls). Under reduced motion there is no motion and no button.
+**Alternatives:** Letting the motion rest a few seconds after load and after each input (the WS1 builder's proposal, which needs no button).
+**Why:** The owner asked for a roll with crumbs flying around it; a scene that goes still after a few seconds loses that. WCAG 2.2.2 and the design skill's rule both allow motion longer than 5 seconds when a pause control exists.
+**Shared-file permissions that follow (manager-approved for WS1):** add the two strings to `src/content/copy.ts`; update the three WS0 tests that assert the old hero photo (`src/App.test.tsx`, `tests/e2e/foundation.spec.ts`, `tests/e2e/header.spec.ts`) so they assert the D18 hero instead.

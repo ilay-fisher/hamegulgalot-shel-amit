@@ -25,6 +25,8 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - fact line: `מטבח כשר · כל חומרי הגלם בהשגחת בד״ץ · חלב ישראל`
 - CTA: `להזמנה בוואטסאפ`
 - second action (text link): `איך זה נעשה`
+- motion pause button (accessible name, icon-only button): `השהיית התנועה`
+- motion play button (accessible name, icon-only button): `הפעלת התנועה`
 
 ## §2 How it is made
 - h2: `ככה מגלגלים מגולגלת`
