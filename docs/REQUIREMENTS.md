@@ -62,4 +62,3 @@ The page is a single page with these sections, in this order, with the copy of `
 ## Open items
 - `OPEN-1` Owner confirms the assumed copy facts listed at the end of `docs/COPY.md`.
 - `OPEN-2` Deploy to GitHub Pages needs the owner's go-ahead and a public repository (D5).
-- `OPEN-3` Installing third-party animation skills (GSAP official skills) needs the owner's approval (D8).
