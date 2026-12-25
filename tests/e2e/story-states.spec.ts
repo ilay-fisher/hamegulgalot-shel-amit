@@ -257,3 +257,79 @@ test('with no video the still stays, steps 1 and 3 work and the app logs no erro
   expect(appErrors).toEqual([]);
   expect(warnings.join()).toContain('video failed to load');
 });
+
+const LAYOUT_SIZES = [
+  [1440, 900],
+  [1280, 650],
+  [1024, 768],
+  [900, 800],
+  [768, 1024],
+  [390, 844],
+  [320, 640],
+  [844, 390],
+] as const;
+
+/** Names of the pairs among `selectors` whose boxes intersect. */
+const intersections = (page: Page, selectors: string[]) =>
+  page.evaluate((list) => {
+    const boxes = list.map((s) => [s, document.querySelector(s)!.getBoundingClientRect()] as const);
+    return boxes.flatMap(([a, x], i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          ([, y]) =>
+            Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 &&
+            Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1,
+        )
+        .map(([b]) => `${a} x ${b}`),
+    );
+  }, selectors);
+
+test('keeps heading, picture and words apart on the stage and in the coffee section', async ({
+  page,
+}) => {
+  await open(page);
+  for (const [width, height] of LAYOUT_SIZES) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(500);
+    for (const progress of [0.05, 0.5, 0.95]) {
+      await scrollProcess(page, progress);
+      await expect
+        .poll(
+          () =>
+            intersections(page, [
+              '#process h2',
+              '#process .process__media',
+              '#process .process__words',
+            ]),
+          `process ${width}x${height} at ${progress}`,
+        )
+        .toEqual([]);
+    }
+    await page.locator('#coffee').evaluate((el) => el.scrollIntoView());
+    expect(
+      await intersections(page, ['#coffee .coffee__words', '#coffee .coffee__frame']),
+      `coffee ${width}x${height}`,
+    ).toEqual([]);
+  }
+});
+
+for (const input of ['wheel', 'keyboard'] as const) {
+  test(`${input} scrolling passes through the process section`, async ({ page }) => {
+    await open(page);
+    await scrollProcess(page, 0);
+    await page.mouse.move(200, 300);
+    const bottom = () =>
+      page.locator('#process').evaluate((el) => el.getBoundingClientRect().bottom);
+    await expect
+      .poll(
+        async () => {
+          if (input === 'wheel') await page.mouse.wheel(0, 600);
+          else await page.keyboard.press('PageDown');
+          return bottom();
+        },
+        { intervals: [250], timeout: 20_000 },
+      )
+      .toBeLessThan(0);
+  });
+}

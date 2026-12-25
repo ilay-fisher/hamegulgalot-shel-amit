@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copy } from '../../content/copy';
 import { media, publicUrl } from '../../content/media';
+import { ScrollTrigger } from '../../lib/gsap';
 import { setLogLevel } from '../../lib/logger';
 import { Process } from './Process';
 
@@ -108,5 +109,13 @@ describe('Process', () => {
     view.rerender(<Process />);
     const calls = info.mock.calls.filter((c) => c[1] === 'moment off, still layout');
     expect(calls).toEqual([['[megulgalot:process]', 'moment off, still layout', { reason }]]);
+  });
+
+  it('leaves no ScrollTrigger behind after unmount', () => {
+    stubMedia();
+    const view = render(<Process />);
+    expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
+    view.unmount();
+    expect(ScrollTrigger.getAll()).toHaveLength(0);
   });
 });
