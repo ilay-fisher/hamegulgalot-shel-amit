@@ -52,7 +52,7 @@ describe('section seams (docs/PLAN.md)', () => {
   });
 });
 
-describe('taste gate waivers (DECISIONS D7, D13)', () => {
+describe('taste gate waivers (DECISIONS D7, D13, D15)', () => {
   const waivers = JSON.parse(read('.taste-skill/waivers.json')) as {
     target: string;
     reason: string;
@@ -61,7 +61,17 @@ describe('taste gate waivers (DECISIONS D7, D13)', () => {
   it('each cites a decision and names an element, never the whole page', () => {
     for (const w of waivers) {
       expect(w.target).not.toBe('page');
-      expect(w.reason).toMatch(/^(RTL mirror, DECISIONS D13$|DECISIONS D7: )/);
+      expect(w.reason).toMatch(
+        /^(RTL mirror, DECISIONS D13$|DECISIONS D7: |programmatic focus target, DECISIONS D15$)/,
+      );
     }
+  });
+
+  it('waives the focus ring on the section targets', () => {
+    expect(waivers).toContainEqual({
+      check: 'focus-ring',
+      target: 'main > section[tabindex="-1"]',
+      reason: 'programmatic focus target, DECISIONS D15',
+    });
   });
 });
