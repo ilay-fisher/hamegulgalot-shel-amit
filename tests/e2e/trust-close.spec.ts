@@ -250,6 +250,8 @@ test('centres Trust and Boxes in a landscape screen instead of leaving a band be
   for (const [width, height] of [
     [1440, 900],
     [1920, 960],
+    [1024, 768],
+    [900, 800],
   ] as const) {
     await page.setViewportSize({ width, height });
     await walk(page);
