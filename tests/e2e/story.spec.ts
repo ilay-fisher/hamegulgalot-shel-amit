@@ -82,11 +82,11 @@ test('plays a muted inline video only on step 2, once', async ({ page }) => {
     .toBe(true);
 });
 
-test('under reduced motion shows the poster and all steps, and plays nothing', async ({ page }) => {
+test('under reduced motion shows the sliced log and all steps, and plays nothing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   await expect(video(page)).toHaveCount(0);
-  const poster = page.getByRole('img', { name: copy.alts.processStill });
+  const poster = page.getByRole('img', { name: copy.alts.processSlice });
   await poster.scrollIntoViewIfNeeded();
   await expect(poster).toBeVisible();
   for (const step of copy.process.steps) {

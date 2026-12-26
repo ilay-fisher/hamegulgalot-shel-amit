@@ -31,7 +31,7 @@ test.describe('D22: one picture per step', () => {
     const at = async (progress: number, step: 1 | 2 | 3) => {
       await scrollProcess(page, progress);
       await expect(page.locator('#process')).toHaveAttribute('data-step', String(step));
-      const alt = [copy.alts.processStill, copy.alts.process, copy.alts.processSlice][step - 1]!;
+      const alt = [copy.alts.process, copy.alts.process, copy.alts.processSlice][step - 1]!;
       await expect(media).toHaveAttribute('aria-label', alt);
       await expect(clip).toHaveCSS('opacity', step === 1 ? '0' : '1');
       await expect(slice).toHaveCSS('opacity', step === 3 ? '1' : '0');
@@ -250,12 +250,12 @@ test('with no video the still stays, steps 1 and 3 work and the app logs no erro
   const media = page.locator('#process .process__media');
   await scrollProcess(page, 0.5);
   await expect(page.locator('#process video')).toHaveCount(0);
-  await expect(media).toHaveAttribute('aria-label', copy.alts.processStill);
+  await expect(media).toHaveAttribute('aria-label', copy.alts.process);
   await expect(page.locator('#process .process__still')).toBeVisible();
   await scrollProcess(page, 0.95);
   await expect(page.locator('#process .process__slice')).toHaveCSS('opacity', '1');
   await scrollProcess(page, 0.05);
-  await expect(media).toHaveAttribute('aria-label', copy.alts.processStill);
+  await expect(media).toHaveAttribute('aria-label', copy.alts.process);
   expect(appErrors).toEqual([]);
   expect(warnings.join()).toContain('video failed to load');
 });
@@ -353,4 +353,53 @@ test('on upright screens the coffee heading and the whole picture share the firs
     const frame = (await page.locator('#coffee .coffee__frame').boundingBox())!;
     expect(frame.y + frame.height, `${width}x${height}`).toBeLessThanOrEqual(band.bottom + 1);
   }
+});
+
+/** WCAG contrast of each step title and text against the page ground behind them. */
+const stepContrast = (page: Page) =>
+  page.evaluate(() => {
+    const rgb = (colour: string) => {
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      c.fillStyle = colour;
+      c.fillRect(0, 0, 1, 1);
+      return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const lum = (colour: string) => {
+      const [r, g, b] = rgb(colour).map((v) =>
+        v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+      );
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    let node: Element | null = document.getElementById('process');
+    let ground = 'rgba(0, 0, 0, 0)';
+    while (node && ground === 'rgba(0, 0, 0, 0)') {
+      ground = getComputedStyle(node).backgroundColor;
+      node = node.parentElement;
+    }
+    return [...document.querySelectorAll<HTMLElement>('#process li :is(h3, p)')].map((el) => {
+      const colour = getComputedStyle(el).color;
+      const [a, b] = [lum(colour), lum(ground)].sort((x, y) => y - x);
+      return {
+        colour,
+        muted: el.closest('li')!.dataset.active === 'false',
+        ratio: (a! + 0.05) / (b! + 0.05),
+      };
+    });
+  });
+
+test('muted steps keep 4.5:1 and under reduced motion no step is muted', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await scrollProcess(page, 0.5);
+  await expect(page.locator('#process')).toHaveAttribute('data-step', '2');
+  const live = await stepContrast(page);
+  expect(live.filter((t) => t.muted)).toHaveLength(4);
+  for (const text of live) expect(text.ratio, text.colour).toBeGreaterThanOrEqual(4.5);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('#process')).not.toHaveAttribute('data-step');
+  await expect(page.locator('#process video')).toHaveCount(0);
+  const still = await stepContrast(page);
+  expect(new Set(still.map((t) => t.colour)).size).toBe(1);
+  expect(still[0]!.ratio).toBeGreaterThanOrEqual(4.5);
 });

@@ -56,7 +56,7 @@ describe('Process', () => {
     expect(video).toHaveAttribute('poster', publicUrl(media.process.poster!));
     expect(video).not.toHaveAttribute('autoplay');
     expect(video).not.toHaveAttribute('loop');
-    expect(screen.getByRole('img', { name: copy.alts.processStill })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: copy.alts.process })).toBeInTheDocument();
     expect(section().querySelector('.process__still')).toHaveAttribute(
       'src',
       publicUrl(media.process.poster!),
@@ -70,12 +70,15 @@ describe('Process', () => {
   it.each([
     ['reduced motion', 'prefers-reduced-motion'],
     ['a screen too short to hold the stage', 'max-height'],
-  ])('under %s shows the poster and every step, with no video', (_, query) => {
+  ])('under %s shows the sliced log and every step, with no video', (_, query) => {
     stubMedia(query);
     render(<Process />);
     expect(section().querySelector('video')).toBeNull();
-    const picture = screen.getByRole('img', { name: copy.alts.processStill });
-    expect(picture.querySelector('img')).toHaveAttribute('src', publicUrl(media.process.poster!));
+    const picture = screen.getByRole('img', { name: copy.alts.processSlice });
+    const images = picture.querySelectorAll('img');
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute('src', expect.stringContaining('process-slice'));
+    expect(images[0]).toHaveAttribute('alt', copy.alts.processSlice);
     expect(section()).not.toHaveAttribute('data-step');
     for (const li of screen.getAllByRole('listitem')) expect(li).not.toHaveAttribute('data-active');
   });
