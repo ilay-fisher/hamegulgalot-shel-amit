@@ -1,7 +1,7 @@
 /** Verification round 1 (PR #4): each defect's behaviour on the production build. */
 import { expect, test, type Page } from '@playwright/test';
 import { copy } from '../../src/content/copy';
-import { expectScrolledTo } from './helpers';
+import { expectScrolledTo, scrollSettled } from './helpers';
 
 async function open(page: Page, path = './') {
   await page.goto(path);
@@ -489,6 +489,52 @@ test.describe('D25: a layout switch returns to the process heading', () => {
     }
     expect(returns).toEqual([]);
   });
+});
+
+// A wheel turn starts a smooth glide; a switch during it must not leave Lenis writing its old target.
+test.describe('D25: a layout switch during a wheel glide', () => {
+  for (const [liveSize, stillSize] of [
+    [[390, 844], [844, 390]],
+    [[768, 1024], [1024, 500]],
+    [[1440, 900], [1440, 500]],
+  ] as const) {
+    for (const delay of [80, 300, 700] as const) {
+      test(`@gl-heavy ${liveSize.join('x')} and ${stillSize.join('x')}, ${delay}ms after a wheel`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: liveSize[0], height: liveSize[1] });
+        await open(page);
+        await scrollProcess(page, 0.5);
+        await expect(page.locator('#process')).toHaveAttribute('data-step', '2');
+        await rest(page);
+
+        for (const [size, live, turn] of [
+          [stillSize, false, 600],
+          [liveSize, true, 200],
+        ] as const) {
+          const label = `${size.join('x')}, ${delay}ms`;
+          await page.mouse.move(200, 200);
+          await page.mouse.wheel(0, turn);
+          await page.waitForTimeout(delay);
+          await page.setViewportSize({ width: size[0], height: size[1] });
+          await expectConsistent(page, live, label);
+          await expectAtHeading(page, label);
+          // Longer than a glide: nothing carries the page away afterwards.
+          await page.waitForTimeout(1500);
+          await expectAtHeading(page, `${label}, settled`);
+        }
+
+        // A new wheel turn still moves the page, smoothly and by about what was asked.
+        const before = await page.evaluate(() => window.scrollY);
+        await page.mouse.wheel(0, 300);
+        await expect
+          .poll(() => page.evaluate(() => window.scrollY))
+          .toBeGreaterThan(before + 250);
+        await scrollSettled(page);
+        expect(await page.evaluate(() => window.scrollY)).toBeLessThan(before + 350);
+      });
+    }
+  }
 });
 
 test.describe('the stage is used only where its text column fits', () => {
