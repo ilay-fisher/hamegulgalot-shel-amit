@@ -1,6 +1,6 @@
 /**
  * The hero's picture (DECISIONS D2, D18, D19): the WebGL roll, or the still of one box under reduced
- * motion, without WebGL2 and after a context loss. The scene is a lazy chunk; this component links it
+ * motion, without WebGL2 and whenever the scene fails to load, start, link or keep its context. The scene is a lazy chunk; this component links it
  * to the scroll and owns the pause button, which appears with the drawn slice. The box has the same
  * size in every state and rests quietly while the scene loads, so nothing shifts or swaps.
  */
@@ -45,8 +45,7 @@ export function HeroVisual() {
     let cancelled = false;
     let created: RollScene | null = null;
     const mounted = performance.now();
-    loadScene().then(
-      async ({ createRollScene }) => {
+    const start = async ({ createRollScene }: Awaited<ReturnType<typeof loadScene>>) => {
         if (cancelled || !box.current) return;
         const made = await createRollScene({
           container: box.current,
@@ -54,11 +53,19 @@ export function HeroVisual() {
           isCancelled: () => cancelled,
           onFirstFrame: () => setDrawn(true),
           onContextLost: () => setFailure('context-lost'),
+          onShaderError: () => setFailure('shader-failed'),
         });
         if (cancelled) made?.dispose();
         else if (made) setScene((created = made));
-        else setFailure('context-failed');
-      },
+        // A reason already reported by a callback stays.
+        else setFailure((reported) => reported ?? 'context-failed');
+    };
+    loadScene().then(
+      (module) =>
+        start(module).catch((error: unknown) => {
+          log.warn('the scene could not start', error);
+          if (!cancelled) setFailure('start-failed');
+        }),
       () => {
         if (!cancelled) setFailure('load-error');
       },

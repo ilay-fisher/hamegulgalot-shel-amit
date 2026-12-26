@@ -4,7 +4,7 @@
  */
 
 /** Why the scene could not run after it was chosen. */
-export type HeroFailure = 'load-error' | 'context-failed' | 'context-lost';
+export type HeroFailure = 'load-error' | 'start-failed' | 'shader-failed' | 'context-failed' | 'context-lost';
 
 /** The decision and its reason, which is logged. */
 export interface HeroMode {

@@ -32,7 +32,7 @@ import { isAtRest, SPRING_SOFT, springStep, type SpringState } from '../lib/spri
 import { crumbCount, crumbPosition, layoutCrumbs } from './crumbs';
 import { buildSliceGeometry, THICKNESS } from './sliceGeometry';
 import { HALF_HEIGHT, HALF_WIDTH } from './spiral';
-import { cappedDpr, faceTextureWidth, scrollYaw, shouldRun } from './stageLogic';
+import { cappedDpr, crumbScale, faceTextureWidth, scrollYaw, shadowHeight, shouldRun } from './stageLogic';
 import { doughTexture, faceColourTexture, faceRoughTexture, shadowTexture } from './textures';
 
 const log = createLogger('rollscene');
@@ -52,6 +52,13 @@ export interface RendererLike {
   forceContextLoss(): void;
   /** Compiles the shaders without blocking, where the browser can. */
   compileAsync?(scene: Scene, camera: Camera): Promise<unknown>;
+  /** Compiles the shaders, blocking. */
+  compile?(scene: Scene, camera: Camera): unknown;
+  /** Tells whether the browser can compile in parallel. */
+  extensions?: { has(name: string): boolean };
+  /** The programs compiled so far, to check that each one linked. */
+  info?: { programs: { program: WebGLProgram }[] | null };
+  getContext?(): WebGLRenderingContext | WebGL2RenderingContext;
   /** Uploads one texture ahead of the first frame. */
   initTexture?(texture: Texture): void;
 }
@@ -66,6 +73,8 @@ export interface RollSceneOptions {
   onFirstFrame?: () => void;
   /** Asked between the steps of getting ready: true abandons the scene. */
   isCancelled?: () => boolean;
+  /** A shader did not compile or link: show the still. */
+  onShaderError?: () => void;
   /** The browser dropped the context: show the still. */
   onContextLost?: () => void;
   /** Replaced in tests. Returns null when no context can be made. */
@@ -116,8 +125,9 @@ interface Prepared {
 }
 
 /**
- * Builds and starts the scene. Resolves to null when WebGL2 cannot be used (show the still), when the
- * context is lost while getting ready, or when the caller cancelled.
+ * Builds and starts the scene. Resolves to null when WebGL2 cannot be used (show the still), when a
+ * shader does not link, when the context is lost while getting ready, or when the caller cancelled.
+ * Rejects, leaving no canvas behind, when a step throws.
  */
 export async function createRollScene(opts: RollSceneOptions): Promise<RollScene | null> {
   const { container } = opts;
@@ -143,55 +153,83 @@ export async function createRollScene(opts: RollSceneOptions): Promise<RollScene
   canvas.addEventListener('webglcontextlost', onLost);
 
   const textures: Texture[] = [];
-  const abandoned = () => context.lost || (opts.isCancelled?.() ?? false);
+  let release: (() => void) | null = null;
+  /** Releases whatever exists by now: the whole scene once it is mounted, else the parts. */
   const abandon = () => {
-    for (const t of textures) t.dispose();
-    renderer.dispose();
-    // Asking a lost context to lose itself again only prints a warning.
-    if (!context.lost) renderer.forceContextLoss();
-    canvas.remove();
+    canvas.removeEventListener('webglcontextlost', onLost);
+    if (release) release();
+    else {
+      for (const t of textures) t.dispose();
+      renderer.dispose();
+      // Asking a lost context to lose itself again only prints a warning.
+      if (!context.lost) renderer.forceContextLoss();
+      canvas.remove();
+    }
     log.info('abandoned before the first frame');
     return null;
   };
+  const abandoned = () => context.lost || (opts.isCancelled?.() ?? false);
 
-  const faceWidth = faceTextureWidth(window.innerWidth);
-  const paint = async (make: () => Texture) => {
+  const prepare = async (): Promise<RollScene | null> => {
+    const faceWidth = faceTextureWidth(window.innerWidth);
+    const paint = async (make: () => Texture) => {
+      await breathe();
+      if (abandoned()) return false;
+      textures.push(make());
+      return true;
+    };
+    const painted =
+      (await paint(() => faceColourTexture(faceWidth))) &&
+      // Relief and shine need less detail than colour.
+      (await paint(() => faceRoughTexture(faceWidth / 2))) &&
+      (await paint(doughTexture)) &&
+      (await paint(shadowTexture));
+    if (!painted) return abandon();
     await breathe();
-    if (abandoned()) return false;
-    textures.push(make());
-    return true;
-  };
-  const painted =
-    (await paint(() => faceColourTexture(faceWidth))) &&
-    // Relief and shine need less detail than colour.
-    (await paint(() => faceRoughTexture(faceWidth / 2))) &&
-    (await paint(doughTexture)) &&
-    (await paint(shadowTexture));
-  if (!painted) return abandon();
-  await breathe();
-  if (abandoned()) return abandon();
+    if (abandoned()) return abandon();
 
-  const [faceMap, roughMap, doughMap, shadowMap] = textures as [Texture, Texture, Texture, Texture];
-  const stage = mount(opts, canvas, renderer, context, { faceMap, roughMap, doughMap, shadowMap });
-  const release = () => {
-    canvas.removeEventListener('webglcontextlost', onLost);
-    stage.handle.dispose();
-  };
+    const [faceMap, roughMap, doughMap, shadowMap] = textures as [Texture, Texture, Texture, Texture];
+    const stage = mount(opts, canvas, renderer, context, { faceMap, roughMap, doughMap, shadowMap });
+    release = stage.handle.dispose;
 
-  await breathe();
-  await stage.compile();
-  for (const texture of textures) {
     await breathe();
-    if (abandoned()) break;
-    renderer.initTexture?.(texture);
+    await stage.compile();
+    if (abandoned()) return abandon();
+    if (!linked(renderer)) {
+      log.warn('a shader program did not link');
+      opts.onShaderError?.();
+      return abandon();
+    }
+    for (const texture of textures) {
+      await breathe();
+      if (abandoned()) return abandon();
+      renderer.initTexture?.(texture);
+    }
+    await breathe();
+    if (abandoned()) return abandon();
+    stage.start();
+    return {
+      ...stage.handle,
+      dispose: () => {
+        canvas.removeEventListener('webglcontextlost', onLost);
+        stage.handle.dispose();
+      },
+    };
+  };
+
+  try {
+    return await prepare();
+  } catch (error) {
+    abandon();
+    throw error;
   }
-  await breathe();
-  if (abandoned()) {
-    release();
-    return null;
-  }
-  stage.start();
-  return { ...stage.handle, dispose: release };
+}
+
+/** Whether every program compiled so far linked. A renderer that cannot say is trusted. */
+function linked(renderer: RendererLike): boolean {
+  const gl = renderer.getContext?.();
+  if (!gl) return true;
+  return (renderer.info?.programs ?? []).every((p) => gl.getProgramParameter(p.program, gl.LINK_STATUS));
 }
 
 function mount(
@@ -235,6 +273,7 @@ function mount(
   scene.add(roll);
 
   const crumbs = layoutCrumbs(crumbCount(window.innerWidth));
+  const grow = crumbScale(window.innerWidth);
   const crumbGeometry = lumpy(new IcosahedronGeometry(1, 0));
   const crumbMaterial = new MeshStandardMaterial({ roughness: 1, flatShading: true });
   const cloud = new InstancedMesh(crumbGeometry, crumbMaterial, crumbs.length);
@@ -332,14 +371,14 @@ function mount(
       const inside = Math.min(1, Math.max(0, (0.96 - edge) / 0.1));
       dummy.scale
         .set(c.size * (1 + 0.5 * Math.sin(c.phase)), c.size * (0.7 + 0.25 * Math.cos(c.phase * 3)), c.size * 0.8)
-        .multiplyScalar(e * inside);
+        .multiplyScalar(e * inside * grow);
       dummy.updateMatrix();
       cloud.setMatrixAt(i, dummy.matrix);
     });
     cloud.instanceMatrix.needsUpdate = true;
 
     const lowest = Math.abs(Math.sin(tilt)) * HALF_WIDTH + Math.cos(tilt) * HALF_HEIGHT + THICKNESS * 0.2;
-    shadow.position.set(0.15, -lowest - 0.28, -0.1);
+    shadow.position.set(0.15, shadowHeight(lowest, viewHalfHeight), -0.1);
     shadow.scale.set(HALF_WIDTH * 2 * (0.82 - roll.position.y * 0.3), 1.9, 1);
     shadowMaterial.opacity = e;
 
@@ -458,7 +497,12 @@ function mount(
   resize();
 
   const compile = async () => {
-    if (!renderer.compileAsync) return;
+    // Without the extension three.js warns, and compileAsync would not be any less blocking.
+    const parallel = renderer.extensions?.has('KHR_parallel_shader_compile') ?? true;
+    if (!parallel || !renderer.compileAsync) {
+      renderer.compile?.(scene, camera);
+      return;
+    }
     const timeout = new Promise((resolve) => setTimeout(resolve, COMPILE_TIMEOUT_MS));
     try {
       await Promise.race([renderer.compileAsync(scene, camera), timeout]);

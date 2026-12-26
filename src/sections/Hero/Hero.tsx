@@ -3,26 +3,34 @@
  * the taste "split" composition (docs/DESIGN.md says why not the dealt "product" one). Enters once on
  * load through `data-enter`.
  */
-import { Fragment } from 'react';
 import { WhatsAppCta } from '../../components/WhatsAppCta/WhatsAppCta';
 import { copy } from '../../content/copy';
 import { HeroVisual } from './HeroVisual';
 import './Hero.css';
 
 /**
- * The fact line, word for word, with each item kept together with the separator before it, so a
- * narrow screen wraps between items and no line ends in a dangling "·".
+ * The fact line, word for word, as a list (D23): one line with "·" between the facts where all three
+ * fit, else stacked with no separators. The switch is a container query in Hero.css; the separators
+ * stay in the markup, hidden from screen readers, so the text reads as written.
  */
 function FactLine({ text }: { text: string }) {
   return (
-    <p className="hero__facts-line">
-      {text.split(' · ').map((item, i) => (
-        <Fragment key={item}>
-          {i > 0 && ' '}
-          <span className="hero__fact">{i > 0 ? `· ${item}` : item}</span>
-        </Fragment>
-      ))}
-    </p>
+    <div className="hero__factline">
+      {/* Safari drops the list meaning of a list without markers unless the role is stated. */}
+      {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+      <ul className="hero__facts-line" role="list">
+        {text.split(' · ').map((item, i) => (
+          <li key={item}>
+            {i > 0 && (
+              <span className="hero__sep" aria-hidden="true">
+                {' · '}
+              </span>
+            )}
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

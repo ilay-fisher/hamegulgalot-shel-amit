@@ -57,3 +57,16 @@ export function scrollYaw(progress: number): number {
 export function faceTextureWidth(viewportWidth: number): number {
   return viewportWidth < 1024 ? 768 : 1280;
 }
+
+/** Crumb size factor: on a phone the scene is small and unscaled crumbs read as dust. */
+export function crumbScale(viewportWidth: number): number {
+  return viewportWidth < 600 ? 1.6 : 1;
+}
+
+/**
+ * Height of the contact shadow: under the lowest point of the slice (`lowest` below the centre), but
+ * never so low that the edge of the canvas cuts it flat.
+ */
+export function shadowHeight(lowest: number, viewHalfHeight: number): number {
+  return Math.max(-lowest - 0.28, 0.25 - viewHalfHeight);
+}
