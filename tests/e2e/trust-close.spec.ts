@@ -161,8 +161,12 @@ const SIZES = [
   [1440, 700],
   [1440, 900],
   [1920, 960],
+  [1024, 768],
+  [900, 800],
   [768, 1024],
+  [640, 900],
   [390, 844],
+  [320, 640],
 ] as const;
 
 test('never overlaps its blocks or spills out of its section, at any height', async ({ page }) => {
@@ -173,8 +177,8 @@ test('never overlaps its blocks or spills out of its section, at any height', as
     await walk(page);
     const faults = await page.evaluate(() => {
       const parts: Record<string, string> = {
-        trust: '.trust__head, .trust__promises li, .trust__picture',
-        boxes: '.boxes__head, .boxes__frame',
+        trust: '.trust__head h2, .trust__head p, .trust__promises li, .trust__picture',
+        boxes: '.boxes__head h2, .boxes__head p, .boxes__frame',
         closing: 'h2, .closing__text, a, .closing__phone',
       };
       return Object.entries(parts).flatMap(([id, selector]) => {
@@ -301,7 +305,10 @@ test('keeps the closing heading below the header at the page end of a 320x640 ph
       document.querySelector('#closing h2')!.getBoundingClientRect().top -
       document.querySelector('header')!.getBoundingClientRect().bottom,
   );
-  expect(clear).toBeGreaterThanOrEqual(0);
+  const padding = await page
+    .locator('#closing')
+    .evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
+  expect(clear).toBeGreaterThanOrEqual(padding);
 });
 
 test('keeps the closing button and phone clear of the action bar at the page end', async ({
@@ -368,3 +375,75 @@ test('hides and moves nothing under reduced motion', async ({ page }) => {
   }, IDS);
   expect(moved).toEqual([]);
 });
+
+test('stacks the glove picture under the words below 1024px, with no empty band', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const [width, height] of [
+    [640, 900],
+    [768, 1024],
+    [900, 800],
+    [1023, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await walk(page);
+    const r = await page.evaluate(() => {
+      const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return {
+        below: rect('#trust .trust__picture').top - rect('#trust .trust__words').bottom,
+        short: rect('#trust .trust__words').width - rect('#trust .trust__picture img').width,
+      };
+    });
+    expect(r.below, `${width}px`).toBeGreaterThanOrEqual(24);
+    expect(r.short, `${width}px picture spans the words' width`).toBeLessThan(1);
+  }
+});
+
+test('keeps the top of the boxes-1 crop, where the top tub is, between 640 and 899px', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const width of [640, 768, 899]) {
+    await page.setViewportSize({ width, height: 900 });
+    await walk(page);
+    // In the 768x1024 original the top tub runs from y=20 to y=520; report what the frame shows.
+    const shown = await page.locator('#boxes .boxes__tall img').evaluate((el: HTMLImageElement) => {
+      const box = el.getBoundingClientRect();
+      const scale = Math.max(box.width / el.naturalWidth, box.height / el.naturalHeight);
+      const position = parseFloat(getComputedStyle(el).objectPosition.split(' ')[1]!) / 100;
+      const hidden = el.naturalHeight * scale - box.height;
+      const from = (hidden * position) / scale;
+      const unit = 1024 / el.naturalHeight;
+      return { from: from * unit, to: (from + box.height / scale) * unit };
+    });
+    expect(shown.from, `${width}px`).toBeLessThanOrEqual(20);
+    expect(shown.to, `${width}px`).toBeGreaterThanOrEqual(520);
+  }
+});
+
+for (const [width, height] of [
+  [1024, 600],
+  [1280, 600],
+  [1280, 650],
+  [1366, 657],
+  [1440, 700],
+] as const) {
+  test(`shows every promise and picture whole on a ${width}x${height} screen`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await walk(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('header nav').getByRole('link', { name: TRUST_LINK }).focus();
+    await page.keyboard.press('Enter');
+    await expectScrolledTo(page, 'trust');
+    for (const item of await page.locator('#trust li, #trust img, #trust h2').all()) {
+      await expect(item).toBeInViewport({ ratio: 0.999 });
+    }
+    await page.evaluate(() => document.getElementById('boxes')!.scrollIntoView());
+    for (const item of await page.locator('#boxes .boxes__frame, #boxes h2, #boxes p').all()) {
+      await expect(item).toBeInViewport({ ratio: 0.999 });
+    }
+  });
+}
