@@ -115,6 +115,28 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # TEMPORARY (D30), removed after the measurement.
+  lighthouse-tmp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+          path: base
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: cd head && npm ci && npm run build && npx playwright install --with-deps chromium
+      - run: cd base && npm ci && npm run build
+      - run: node head/.github/tmp-lighthouse.mjs
+
   # The one check to require: green only when every job above succeeded.
   ci:
     needs: [static, unit, build, e2e]
