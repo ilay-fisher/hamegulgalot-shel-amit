@@ -2,8 +2,8 @@
  * How a roll is made (R7 §2, D22): three steps, each with a picture of what its text says. Step 1 is
  * the clip's first frame held still, step 2 plays the clip once, step 3 is a photo of the sliced log.
  * With motion the stage holds on screen over three screens of scroll (see useProcessMoment). Under
- * reduced motion, or on a screen too short for the stage, it is a still layout: the first frame and
- * all three steps.
+ * reduced motion, or on a screen too short for the stage, it is a still layout (D23): the sliced-log
+ * photo, the finished result, beside all three steps.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Photo } from '../../components/Photo/Photo';
@@ -43,9 +43,9 @@ export function Process() {
 
   const poster = publicUrl(clip.poster!);
   const hasClip = live && !failed;
-  // The stage's text alternative follows the picture in hand. A failed clip leaves the still showing.
-  const alts = [copy.alts.processStill, failed ? copy.alts.processStill : clip.alt, copy.alts.processSlice];
-  const alt = alts[live ? step : 0]!;
+  // The stage's text alternative follows the picture in hand; the step 1 still shares the clip's (D23).
+  const alts = [copy.alts.process, copy.alts.process, copy.alts.processSlice];
+  const alt = alts[live ? step : 2]!;
 
   return (
     <section
@@ -82,14 +82,16 @@ export function Process() {
           <div className="process__media" role="img" aria-label={alt}>
             <div className="process__film">
               <div className="process__framing">
-                <img
-                  className="process__layer process__still"
-                  src={poster}
-                  alt=""
-                  width={clip.width}
-                  height={clip.height}
-                  loading="lazy"
-                />
+                {live && (
+                  <img
+                    className="process__layer process__still"
+                    src={poster}
+                    alt=""
+                    width={clip.width}
+                    height={clip.height}
+                    loading="lazy"
+                  />
+                )}
                 {hasClip && (
                   <video
                     className="process__layer process__clip"
@@ -126,11 +128,9 @@ export function Process() {
                     ))}
                   </video>
                 )}
-                {live && (
-                  <div className="process__layer process__slice">
-                    <Photo id="process-slice" sizes="(max-width: 900px) 92vw, 540px" />
-                  </div>
-                )}
+                <div className="process__layer process__slice">
+                  <Photo id="process-slice" sizes="(max-width: 900px) 92vw, 540px" />
+                </div>
               </div>
             </div>
           </div>

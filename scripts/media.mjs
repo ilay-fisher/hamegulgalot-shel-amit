@@ -19,7 +19,7 @@ const ALT = {
   boxes: 'מגולגלות ארוזות בקופסאות שקופות',
   singleBox: 'מגולגלות מסודרות בקופסה שקופה',
   glove: 'יד בכפפה מחזיקה פרוסת מגולגלת מעל קרש חיתוך',
-  processSlice: 'גליל מגולגלות פרוס על קרש חיתוך',
+  processSlice: 'מגולגלת שוקולד חתוכה לפרוסות על קרש חיתוך',
 };
 
 /** `crop` is [left, top, width, height] in source pixels; widths never upscale the crop. */
