@@ -27,6 +27,39 @@ afterEach(() => vi.unstubAllGlobals());
 /** Lets a pending import and the effects after it finish while the timers are faked. */
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
+describe('HeroVisual while the scene gets ready', () => {
+  it('rests quietly, and shows the pause button only with the drawn roll', async () => {
+    const { container } = render(<HeroVisual />);
+    act(() => paint.report());
+    await vi.waitFor(() => expect(made.length).toBeGreaterThan(0));
+    await act(async () => {});
+    expect(container.querySelector('[data-hero-visual="loading"]')).not.toBeNull();
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    act(() => made.at(-1)!.onFirstFrame!());
+    expect(container.querySelector('[data-hero-visual="scene"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: copy.hero.motionPause })).toBeInTheDocument();
+  });
+});
+
+describe('HeroVisual when the start fails', () => {
+  it.each(['throws', 'rejects'] as const)('shows the still and no button when creation %s', async (how) => {
+    failStart = how;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container, unmount } = render(<HeroVisual />);
+    act(() => paint.report());
+    await vi.waitFor(() => expect(container.querySelector('[data-hero-visual="still"]')).not.toBeNull(), { timeout: 3000 });
+    expect(screen.getByRole('img', { name: copy.alts.singleBox })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+    // The reason is logged by an effect, which can run after the still is already in the DOM.
+    await vi.waitFor(() => expect(warn.mock.calls.flat().join(' ')).toContain('start-failed'));
+    unmount();
+    warn.mockRestore();
+    failStart = 'no';
+  });
+});
+
+// Last: jsdom's animation frames do not restart for real timers once they have been faked.
 describe('HeroVisual waits for the largest paint before loading the scene (D30)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -77,37 +110,5 @@ describe('HeroVisual waits for the largest paint before loading the scene (D30)'
     expect(paint.connected()).toBe(false);
     await pass(5000);
     expect(made).toHaveLength(0);
-  });
-});
-
-describe('HeroVisual while the scene gets ready', () => {
-  it('rests quietly, and shows the pause button only with the drawn roll', async () => {
-    const { container } = render(<HeroVisual />);
-    act(() => paint.report());
-    await vi.waitFor(() => expect(made.length).toBeGreaterThan(0));
-    await act(async () => {});
-    expect(container.querySelector('[data-hero-visual="loading"]')).not.toBeNull();
-    expect(container.querySelector('img')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
-    act(() => made.at(-1)!.onFirstFrame!());
-    expect(container.querySelector('[data-hero-visual="scene"]')).not.toBeNull();
-    expect(screen.getByRole('button', { name: copy.hero.motionPause })).toBeInTheDocument();
-  });
-});
-
-describe('HeroVisual when the start fails', () => {
-  it.each(['throws', 'rejects'] as const)('shows the still and no button when creation %s', async (how) => {
-    failStart = how;
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { container, unmount } = render(<HeroVisual />);
-    act(() => paint.report());
-    await vi.waitFor(() => expect(container.querySelector('[data-hero-visual="still"]')).not.toBeNull(), { timeout: 3000 });
-    expect(screen.getByRole('img', { name: copy.alts.singleBox })).toBeInTheDocument();
-    expect(screen.queryByRole('button')).toBeNull();
-    // The reason is logged by an effect, which can run after the still is already in the DOM.
-    await vi.waitFor(() => expect(warn.mock.calls.flat().join(' ')).toContain('start-failed'));
-    unmount();
-    warn.mockRestore();
-    failStart = 'no';
   });
 });
