@@ -156,3 +156,32 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     expect(over).toBeLessThanOrEqual(0);
   });
 }
+
+test('@gl-heavy logs no console warning while the scene runs normally', async ({ page }) => {
+  const noise: string[] = [];
+  page.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && noise.push(m.text()));
+  await open(page);
+  await page.waitForTimeout(1500);
+  expect(noise).toEqual([]);
+});
+
+test('@gl-heavy shows the still, with no button and no flood, when the shaders do not compile', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = WebGL2RenderingContext.prototype.shaderSource;
+    WebGL2RenderingContext.prototype.shaderSource = function (shader) {
+      real.call(this, shader, 'not glsl');
+    };
+  });
+  const errors = watchErrors(page);
+  const warnings: string[] = [];
+  page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
+  await page.goto('./');
+  await expect(visual(page)).toHaveAttribute('data-hero-visual', 'still', { timeout: 30_000 });
+  await expect(visual(page).getByRole('img', { name: copy.alts.singleBox })).toBeVisible();
+  await expect(page.locator('section.hero canvas')).toHaveCount(0);
+  await expect(page.locator('section.hero button')).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  expect(warnings.join('\n')).toContain('showing the still: shader-failed');
+  expect(warnings.length).toBeLessThanOrEqual(5);
+  expect(errors).toEqual([]);
+});

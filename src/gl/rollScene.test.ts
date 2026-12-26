@@ -183,3 +183,43 @@ describe('the pointer', () => {
     scene.dispose();
   });
 });
+
+describe('when the start goes wrong', () => {
+  it('leaves no canvas behind when a step throws', async () => {
+    const container = document.createElement('div');
+    const renderer = fake();
+    renderer.initTexture = () => {
+      throw new Error('forced');
+    };
+    await expect(createRollScene({ container, createRenderer: () => renderer })).rejects.toThrow('forced');
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(renderer.dispose).toHaveBeenCalledOnce();
+  });
+
+  it('gives up before the first frame when a shader program did not link', async () => {
+    const container = document.createElement('div');
+    const renderer = fake();
+    renderer.info = { programs: [{ program: {} as WebGLProgram }] };
+    renderer.getContext = () => ({ getProgramParameter: () => false, LINK_STATUS: 1 }) as unknown as WebGL2RenderingContext;
+    const onShaderError = vi.fn();
+    const onFirstFrame = vi.fn();
+    const scene = await createRollScene({ container, createRenderer: () => renderer, onShaderError, onFirstFrame });
+    run(500);
+    expect(scene).toBeNull();
+    expect(onShaderError).toHaveBeenCalledOnce();
+    expect(onFirstFrame).not.toHaveBeenCalled();
+    expect(renderer.render).not.toHaveBeenCalled();
+    expect(container.querySelector('canvas')).toBeNull();
+  });
+
+  it('compiles plainly where the browser cannot compile in parallel', async () => {
+    const renderer = fake();
+    renderer.compileAsync = vi.fn(async () => {});
+    renderer.compile = vi.fn();
+    renderer.extensions = { has: () => false };
+    const { scene } = await make({ createRenderer: () => renderer });
+    expect(renderer.compileAsync).not.toHaveBeenCalled();
+    expect(renderer.compile).toHaveBeenCalledOnce();
+    scene.dispose();
+  });
+});

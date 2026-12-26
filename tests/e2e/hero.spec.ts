@@ -111,27 +111,39 @@ for (const [width, height] of [[320, 640], [375, 667]] as const) {
   });
 }
 
-test('never leaves a separator at the end of a fact line at 320px', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 700 });
-  await noWebGL(page);
-  await open(page);
-  const dangling = await page.locator('.hero__facts-line').evaluate((p) => {
-    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
-    const chars: { c: string; top: number }[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      for (let i = 0; i < n.textContent!.length; i++) {
-        const c = n.textContent![i]!;
-        if (c === ' ') continue;
-        const r = document.createRange();
-        r.setStart(n, i);
-        r.setEnd(n, i + 1);
-        chars.push({ c, top: r.getBoundingClientRect().top });
+// D23: either all three facts share one line with two separators, or they stack with none.
+for (const width of [320, 340, 360, 390, 600, 1440]) {
+  test(`shows the facts on one line or stacked, never with a stray separator, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await noWebGL(page);
+    await open(page);
+    const lines = await page.locator('.hero__facts-line').evaluate((list) => {
+      const walker = document.createTreeWalker(list, NodeFilter.SHOW_TEXT);
+      const rows: { top: number; chars: { c: string; x: number }[] }[] = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        for (let i = 0; i < n.textContent!.length; i++) {
+          const c = n.textContent![i]!;
+          const range = document.createRange();
+          range.setStart(n, i);
+          range.setEnd(n, i + 1);
+          const r = range.getBoundingClientRect();
+          if (c === ' ' || r.width === 0) continue;
+          let row = rows.find((o) => Math.abs(o.top - r.top) < 6);
+          if (!row) rows.push((row = { top: r.top, chars: [] }));
+          row.chars.push({ c, x: r.right });
+        }
       }
+      // Right to left: a line starts at its largest x.
+      return rows.map((row) => row.chars.sort((a, b) => b.x - a.x).map((o) => o.c).join(''));
+    });
+    for (const line of lines) {
+      expect(line.startsWith('·') || line.endsWith('·'), line).toBe(false);
     }
-    return chars.filter((ch, i) => ch.c === '·' && Math.abs(chars[i + 1]!.top - ch.top) > 4).length;
+    const dots = lines.join('').split('·').length - 1;
+    expect([lines.length, dots]).toEqual(lines.length === 1 ? [1, 2] : [3, 0]);
+    await expect(page.getByRole('list').filter({ has: page.locator('li', { hasText: copy.hero.facts.split(' · ')[0] }) }).first().getByRole('listitem')).toHaveCount(3);
   });
-  expect(dangling).toBe(0);
-});
+}
 
 test('has no horizontal overflow from 1440 down to 320', async ({ page }) => {
   await open(page);
@@ -143,6 +155,24 @@ test('has no horizontal overflow from 1440 down to 320', async ({ page }) => {
       })
       .toBeLessThanOrEqual(0);
   }
+});
+
+test('shows the still, with a warning and no unhandled error, when making the scene throws', async ({ page }) => {
+  // The textures need a 2d canvas: this makes scene creation itself throw.
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, attrs?: unknown) {
+      if (type === '2d') throw new Error('forced');
+      return (real as (t: string, a?: unknown) => unknown).call(this, type, attrs);
+    } as typeof real;
+  });
+  const errors = watchErrors(page);
+  const logs: string[] = [];
+  page.on('console', (m) => logs.push(m.text()));
+  await open(page);
+  await expectStill(page);
+  expect(logs.join('\n')).toContain('start-failed');
+  expect(errors).toEqual([]);
 });
 
 test('keeps three.js out of the entry bundle, in a lazy chunk', () => {
