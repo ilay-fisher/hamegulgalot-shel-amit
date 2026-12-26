@@ -1,5 +1,7 @@
 # המגולגלות של עמית
 
+[![CI](https://github.com/ilay-fisher/hamegulgalot-shel-amit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ilay-fisher/hamegulgalot-shel-amit/actions/workflows/ci.yml)
+
 A one-page Hebrew website for home-made chocolate rolls filled with Kinder cream. The page shows the product with a real-time 3D roll, tells how it is made, states the kosher and hygiene promise, and invites the visitor to a WhatsApp conversation.
 
 ## Stack
@@ -15,7 +17,7 @@ npm run dev
 ```bash
 npm run ci
 ```
-`npm run ci` runs a clean install, lint, typecheck, unit tests, the production build and the end-to-end tests. CI runs locally; there are no GitHub Actions for tests.
+`npm run ci` runs a clean install, lint, typecheck, unit tests, the production build and the end-to-end tests. GitHub Actions (`.github/workflows/ci.yml`) runs the same checks as parallel jobs on every pull request and every push to `main`, and its final job, `ci`, is green only when all the others succeeded.
 
 The e2e suite serves the build on `E2E_PORT` (default 4173).
 
