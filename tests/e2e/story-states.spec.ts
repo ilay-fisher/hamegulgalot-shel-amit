@@ -517,7 +517,8 @@ test.describe('D25: a layout switch during a wheel glide', () => {
           await page.mouse.wheel(0, turn);
           await page.waitForTimeout(delay);
           await page.setViewportSize({ width: size[0], height: size[1] });
-          await expectConsistent(page, live, label);
+          // Retried: the steps' ink is still fading in the first moments after the switch.
+          await expect(() => expectConsistent(page, live, label)).toPass();
           await expectAtHeading(page, label);
           // Longer than a glide: nothing carries the page away afterwards.
           await page.waitForTimeout(1500);

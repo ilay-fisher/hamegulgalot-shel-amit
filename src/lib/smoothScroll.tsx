@@ -31,6 +31,26 @@ const targetOf = (id: string) => {
     : null;
 };
 
+/** The running Lenis, or null under reduced motion and before the provider mounts. */
+let active: Lenis | null = null;
+
+/**
+ * Jumps to a scroll position, ending any glide first. A raw `window.scrollTo` is overwritten by a
+ * running Lenis, which keeps writing its old target. Lenis also re-measures the page before the move:
+ * right after a layout switch its scroll limit is still the old one.
+ */
+export function jumpScroll(top: number): void {
+  if (!active) {
+    window.scrollTo({ top, behavior: 'instant' });
+    return;
+  }
+  // Stop and start drop the glide and take the real position; `scrollTo` alone does not mid-glide.
+  active.stop();
+  active.start();
+  active.resize();
+  active.scrollTo(top, { immediate: true, force: true });
+}
+
 /** Mount once around the page. See the module comment above. */
 export function SmoothScroll({ children }: { children: ReactNode }) {
   const reduced = usePrefersReducedMotion();
@@ -46,6 +66,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     else {
       lenis = new Lenis({ autoRaf: false, anchors: false, lerp: 0.1, prevent: isInnerScrollTarget });
       const l = lenis;
+      active = l;
       tick = (timeSec: number) => l.raf(timeSec * 1000);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
@@ -153,6 +174,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       }
       unsubscribe?.();
       lenis?.destroy();
+      if (active === lenis) active = null;
     };
   }, [reduced]);
 
