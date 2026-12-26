@@ -1,7 +1,7 @@
 /** Verification round 1 (PR #4): each defect's behaviour on the production build. */
 import { expect, test, type Page } from '@playwright/test';
 import { copy } from '../../src/content/copy';
-import { expectScrolledTo } from './helpers';
+import { expectScrolledTo, scrollSettled } from './helpers';
 
 async function open(page: Page, path = './') {
   await page.goto(path);
@@ -16,6 +16,16 @@ async function scrollProcess(page: Page, progress: number) {
     const top = el.getBoundingClientRect().top + window.scrollY;
     window.scrollTo(0, Math.round(top + p * (el.offsetHeight - window.innerHeight)));
   }, progress);
+}
+
+/**
+ * The `#process` heading rises into place once (Reveal) and its box moves with it, so a one-off
+ * measurement waits for the end of that entrance. A slow machine can still be in it after a pause.
+ */
+async function expectHeadingEntered(page: Page) {
+  const heading = page.locator('#process h2');
+  await expect(heading).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  await expect(heading).toHaveCSS('opacity', '1');
 }
 
 test.describe('D22: one picture per step', () => {
@@ -400,6 +410,18 @@ async function expectAtHeading(page: Page, label: string) {
   }).toPass();
 }
 
+/**
+ * A step that was fading in when the layout switched finishes its fade in the still layout, so the
+ * steps' ink is read once their transitions and animations have ended (D29). The wait is for the
+ * browser's animations only: the check after it still runs once.
+ */
+async function expectFadesEnded(page: Page) {
+  const steps = page.locator('#process li');
+  await expect
+    .poll(() => steps.evaluateAll((els) => els.reduce((n, el) => n + el.getAnimations({ subtree: true }).length, 0)))
+    .toBe(0);
+}
+
 /** The section matches its layout: the stage on step 1, or the still list in full ink with no video. */
 async function expectConsistent(page: Page, live: boolean, label: string) {
   const section = page.locator('#process');
@@ -411,6 +433,7 @@ async function expectConsistent(page: Page, live: boolean, label: string) {
   }
   await expect(section, label).not.toHaveAttribute('data-step');
   await expect(section.locator('video'), label).toHaveCount(0);
+  await expectFadesEnded(page);
   const looks = await section.locator('li :is(h3, p)').evaluateAll((els) =>
     els.map((el) => `${getComputedStyle(el).color}|${getComputedStyle(el.closest('li')!).opacity}`),
   );
@@ -479,16 +502,66 @@ test.describe('D25: a layout switch returns to the process heading', () => {
     await open(page, './?log=info');
     await page.locator('#coffee h2').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await rest(page);
-    for (const height of [500, 900]) {
-      await page.setViewportSize({ width: 1440, height });
-      await rest(page);
-      const bottom = await page
-        .locator('#process')
-        .evaluate((el) => el.getBoundingClientRect().bottom / window.innerHeight);
-      expect(bottom, `${height}: still past the process section`).toBeLessThan(0.5);
-    }
+    await page.setViewportSize({ width: 1440, height: 500 });
+    await rest(page);
+    const bottom = await page
+      .locator('#process')
+      .evaluate((el) => el.getBoundingClientRect().bottom / window.innerHeight);
+    expect(bottom, '500: still past the process section').toBeLessThan(0.5);
+    const short = await page.evaluate(() => window.scrollY);
+    // At 500 the page is shorter than where the visitor was, so where they are once it grows back is
+    // left to the browser's scroll anchoring (D29). What the site owes: it does not take them back up.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await rest(page);
+    expect(await page.evaluate(() => window.scrollY), '900: not moved up').toBeGreaterThanOrEqual(short);
     expect(returns).toEqual([]);
   });
+});
+
+// A wheel turn starts a smooth glide; a switch during it must not leave Lenis writing its old target.
+test.describe('D25: a layout switch during a wheel glide', () => {
+  for (const [liveSize, stillSize] of [
+    [[390, 844], [844, 390]],
+    [[768, 1024], [1024, 500]],
+    [[1440, 900], [1440, 500]],
+  ] as const) {
+    for (const delay of [80, 300, 700] as const) {
+      test(`@gl-heavy ${liveSize.join('x')} and ${stillSize.join('x')}, ${delay}ms after a wheel`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: liveSize[0], height: liveSize[1] });
+        await open(page);
+        await scrollProcess(page, 0.5);
+        await expect(page.locator('#process')).toHaveAttribute('data-step', '2');
+        await rest(page);
+
+        for (const [size, live, turn] of [
+          [stillSize, false, 600],
+          [liveSize, true, 200],
+        ] as const) {
+          const label = `${size.join('x')}, ${delay}ms`;
+          await page.mouse.move(200, 200);
+          await page.mouse.wheel(0, turn);
+          await page.waitForTimeout(delay);
+          await page.setViewportSize({ width: size[0], height: size[1] });
+          await expectConsistent(page, live, label);
+          await expectAtHeading(page, label);
+          // Longer than a glide: nothing carries the page away afterwards.
+          await page.waitForTimeout(1500);
+          await expectAtHeading(page, `${label}, settled`);
+        }
+
+        // A new wheel turn still moves the page, smoothly and by about what was asked.
+        const before = await page.evaluate(() => window.scrollY);
+        await page.mouse.wheel(0, 300);
+        await expect
+          .poll(() => page.evaluate(() => window.scrollY))
+          .toBeGreaterThan(before + 250);
+        await scrollSettled(page);
+        expect(await page.evaluate(() => window.scrollY)).toBeLessThan(before + 350);
+      });
+    }
+  }
 });
 
 test.describe('the stage is used only where its text column fits', () => {
@@ -504,6 +577,7 @@ test.describe('the stage is used only where its text column fits', () => {
       for (const progress of [0.05, 0.5, 0.95]) {
         await scrollProcess(page, progress);
         await page.waitForTimeout(400);
+        await expectHeadingEntered(page);
         const found = await page.evaluate(() => {
           const section = document.getElementById('process')!;
           const box = (sel: string) => section.querySelector(sel)!.getBoundingClientRect();

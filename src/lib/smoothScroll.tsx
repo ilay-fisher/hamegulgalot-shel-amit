@@ -31,6 +31,26 @@ const targetOf = (id: string) => {
     : null;
 };
 
+/** The running Lenis, or null under reduced motion and before the provider mounts. */
+let active: Lenis | null = null;
+
+/**
+ * Jumps to a scroll position, ending any glide first. A raw `window.scrollTo` is overwritten by a
+ * running Lenis, which keeps writing its old target. Lenis also re-measures the page before the move:
+ * right after a layout switch its scroll limit is still the old one.
+ */
+export function jumpScroll(top: number): void {
+  if (!active) {
+    window.scrollTo({ top, behavior: 'instant' });
+    return;
+  }
+  // Stop and start drop the glide and take the real position; `scrollTo` alone does not mid-glide.
+  active.stop();
+  active.start();
+  active.resize();
+  active.scrollTo(top, { immediate: true });
+}
+
 /** Mount once around the page. See the module comment above. */
 export function SmoothScroll({ children }: { children: ReactNode }) {
   const reduced = usePrefersReducedMotion();
@@ -46,6 +66,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     else {
       lenis = new Lenis({ autoRaf: false, anchors: false, lerp: 0.1, prevent: isInnerScrollTarget });
       const l = lenis;
+      active = l;
       tick = (timeSec: number) => l.raf(timeSec * 1000);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
@@ -109,11 +130,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       // `detail` is 0 when the link was activated from the keyboard: no glide to race with Tab (D17).
       const jump = reduced || e.detail === 0;
       log.debug('anchor jump', { id, jump });
-      if (jump) {
-        const y = targetOf(id)!;
-        if (lenis) lenis.scrollTo(y, { immediate: true });
-        else window.scrollTo({ top: y, behavior: 'instant' });
-      }
+      if (jump) jumpScroll(targetOf(id)!);
       track(id, jump);
     };
     document.addEventListener('click', onClick);
@@ -153,6 +170,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       }
       unsubscribe?.();
       lenis?.destroy();
+      active = null;
     };
   }, [reduced]);
 

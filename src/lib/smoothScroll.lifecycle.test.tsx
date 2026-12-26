@@ -13,6 +13,7 @@ vi.mock('lenis', () => ({
     raf = raf;
     on = vi.fn(() => unsubscribe);
     stop = stop;
+    resize = vi.fn();
     start = start;
     scrollTo = scrollTo;
     scroll = 0;

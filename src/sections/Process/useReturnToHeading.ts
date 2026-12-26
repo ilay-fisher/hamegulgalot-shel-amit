@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { createAnchorTracker } from '../../lib/anchorTracker';
 import { ScrollTrigger } from '../../lib/gsap';
 import { createLogger } from '../../lib/logger';
+import { jumpScroll } from '../../lib/smoothScroll';
 
 const log = createLogger('process');
 
@@ -69,7 +70,8 @@ export function useReturnToHeading(root: RefObject<HTMLElement | null>, live: bo
       current: () => window.scrollY,
       scrolling: () => false,
       go: (top) => {
-        window.scrollTo({ top, behavior: 'instant' });
+        // Not `window.scrollTo`: a wheel glide still running would carry the page away again.
+        jumpScroll(top);
         ScrollTrigger.update();
       },
       immediate: true,
