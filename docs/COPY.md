@@ -25,8 +25,8 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - fact line: `מטבח כשר · כל חומרי הגלם בהשגחת בד״ץ · חלב ישראל`
 - CTA: `להזמנה בוואטסאפ`
 - second action (text link): `איך זה נעשה`
-- motion pause button (accessible name, icon-only button): `השהיית התנועה`
-- motion play button (accessible name, icon-only button): `הפעלת התנועה`
+- motion pause button (accessible name, icon-only button): `השהיית האנימציה`
+- motion play button (accessible name, icon-only button): `הפעלת האנימציה`
 
 ## §2 How it is made
 - h2: `ככה מגלגלים מגולגלת`
@@ -65,8 +65,8 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 ## Image alt texts
 - hero still: `פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר`
 - process video: `קרם קינדר נמרח על עלה של בצק שוקולד`
-- process step 1 still (first frame of the clip): `עלה דק של בצק שוקולד כהה`
-- process step 3 photo (sliced log, D22; not yet through native review): `גליל מגולגלות פרוס על קרש חיתוך`
+- process step 1 still (first frame of the clip): same text as the process video alt above
+- process step 3 photo (sliced log, D22): `מגולגלת שוקולד חתוכה לפרוסות על קרש חיתוך`
 - coffee: `שתי מגולגלות על צלחת ליד כוס קפה`
 - boxes: `מגולגלות ארוזות בקופסאות שקופות`
 - single box (top-down shots): `מגולגלות מסודרות בקופסה שקופה`
