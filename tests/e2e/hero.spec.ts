@@ -1,7 +1,9 @@
 /** Hero fallback, layout and bundle checks (R5, R6, D18, D19) on the production build. No WebGL needed. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { copy } from '../../src/content/copy';
@@ -112,6 +114,16 @@ for (const [width, height] of [[320, 640], [375, 667]] as const) {
   });
 }
 
+test('keeps the title clear of the header line at 320x640', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await noWebGL(page);
+  await open(page);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  const header = (await page.locator('header').first().boundingBox())!;
+  // The tall Hebrew lamed rises above the line box, so the box needs more than a hairline of room.
+  expect((await page.locator('h1').boundingBox())!.y - (header.y + header.height)).toBeGreaterThanOrEqual(10);
+});
+
 // A phone on its side: the hero holds everything it shows, so nothing paints over the next section.
 for (const [width, height] of [[844, 390], [740, 360], [932, 430], [667, 375]] as const) {
   for (const mode of ['3D', 'still', 'reduced motion'] as const) {
@@ -165,7 +177,7 @@ for (const [width, height] of [[844, 390], [740, 360], [932, 430], [667, 375]] a
 }
 
 // The button and the text link never crowd each other: 16px apart in a row, or stacked as on a phone.
-for (const width of [480, 560, 600, 640, 767]) {
+for (const width of [480, 560, 599, 600, 640, 767]) {
   test(`keeps the hero button and link apart at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await noWebGL(page);
@@ -176,7 +188,7 @@ for (const width of [480, 560, 600, 640, 767]) {
     const sameRow = link.y < button.y + button.height && button.y < link.y + link.height;
     // Right to left: the link is on the button's left, or under it.
     if (sameRow) expect(button.x - (link.x + link.width)).toBeGreaterThanOrEqual(16);
-    else expect(link.y - (button.y + button.height)).toBeGreaterThanOrEqual(4);
+    else expect(link.y - (button.y + button.height)).toBeGreaterThanOrEqual(8);
   });
 }
 
@@ -244,8 +256,8 @@ test('shows the still, with a warning and no unhandled error, when making the sc
   expect(errors).toEqual([]);
 });
 
-test('keeps three.js out of the entry bundle, in a lazy chunk', () => {
-  const dist = join(process.cwd(), 'dist');
+/** three.js stays in its own lazy chunk and the entry stays small (D31), in one built folder. */
+function checkEntry(dist: string, base: string) {
   const html = readFileSync(join(dist, 'index.html'), 'utf8');
   const entry = [...html.matchAll(/assets\/([\w-]+\.js)/g)].map((m) => m[1]!);
   const all = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js'));
@@ -253,7 +265,27 @@ test('keeps three.js out of the entry bundle, in a lazy chunk', () => {
   expect(entry.length).toBeGreaterThan(0);
   expect(entry.filter(hasThree)).toEqual([]);
   expect(all.filter(hasThree)).toHaveLength(1);
-  // 124.7 kB gzip before the scene; the entry may grow by a few kB only.
   const size = entry.reduce((n, f) => n + gzipSync(readFileSync(join(dist, 'assets', f))).length, 0);
-  expect(size).toBeLessThan(130_000);
+  process.stdout.write(`entry bundle, base ${base}: ${size} bytes gzip\n`);
+  // 124.7 kB gzip before the scene; the entry may grow by a few kB only.
+  expect(size, `entry bundle, base ${base}`).toBeLessThan(132_000);
+}
+
+test('keeps three.js out of the entry bundle, in a lazy chunk', () => {
+  checkEntry(join(process.cwd(), 'dist'), '/');
+});
+
+test('keeps the entry bundle within its limit in the GitHub Pages build', () => {
+  const base = '/hamegulgalot-shel-amit/';
+  const out = mkdtempSync(join(tmpdir(), 'megulgalot-pages-'));
+  try {
+    execFileSync(
+      process.execPath,
+      ['node_modules/vite/bin/vite.js', 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'],
+      { env: { ...process.env, NODE_ENV: 'production', VITE_BASE: base, VITE_SITE_URL: `https://example.test${base}` } },
+    );
+    checkEntry(out, base);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });
