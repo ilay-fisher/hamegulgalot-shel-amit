@@ -99,7 +99,7 @@ describe('SmoothScroll', () => {
       (f) => f.mock.invocationCallOrder[0]!,
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(lenis.scrollTo).toHaveBeenCalledWith(1234, { immediate: true, force: true });
+    expect(lenis.scrollTo).toHaveBeenCalledWith(1234, { immediate: true });
     expect(native).not.toHaveBeenCalled();
 
     // Once the provider is gone there is no Lenis to keep in step.

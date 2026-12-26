@@ -18,6 +18,16 @@ async function scrollProcess(page: Page, progress: number) {
   }, progress);
 }
 
+/**
+ * The `#process` heading rises into place once (Reveal) and its box moves with it, so a one-off
+ * measurement waits for the end of that entrance. A slow machine can still be in it after a pause.
+ */
+async function expectHeadingEntered(page: Page) {
+  const heading = page.locator('#process h2');
+  await expect(heading).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  await expect(heading).toHaveCSS('opacity', '1');
+}
+
 test.describe('D22: one picture per step', () => {
   for (const size of [null, [1024, 768], [768, 1024]] as const) {
   const where = size ? ` at ${size.join('x')}` : '';
@@ -563,9 +573,7 @@ test.describe('the stage is used only where its text column fits', () => {
       for (const progress of [0.05, 0.5, 0.95]) {
         await scrollProcess(page, progress);
         await page.waitForTimeout(400);
-        // The heading rises once as it comes into view, and its box moves with it: measure it at rest.
-        // On a slow machine that rise can still be starting after the pause above.
-        await expect(page.locator('#process h2')).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+        await expectHeadingEntered(page);
         const found = await page.evaluate(() => {
           const section = document.getElementById('process')!;
           const box = (sel: string) => section.querySelector(sel)!.getBoundingClientRect();

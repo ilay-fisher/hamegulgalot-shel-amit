@@ -48,7 +48,7 @@ export function jumpScroll(top: number): void {
   active.stop();
   active.start();
   active.resize();
-  active.scrollTo(top, { immediate: true, force: true });
+  active.scrollTo(top, { immediate: true });
 }
 
 /** Mount once around the page. See the module comment above. */
@@ -130,11 +130,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       // `detail` is 0 when the link was activated from the keyboard: no glide to race with Tab (D17).
       const jump = reduced || e.detail === 0;
       log.debug('anchor jump', { id, jump });
-      if (jump) {
-        const y = targetOf(id)!;
-        if (lenis) lenis.scrollTo(y, { immediate: true });
-        else window.scrollTo({ top: y, behavior: 'instant' });
-      }
+      if (jump) jumpScroll(targetOf(id)!);
       track(id, jump);
     };
     document.addEventListener('click', onClick);
@@ -174,7 +170,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       }
       unsubscribe?.();
       lenis?.destroy();
-      if (active === lenis) active = null;
+      active = null;
     };
   }, [reduced]);
 
