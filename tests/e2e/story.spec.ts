@@ -68,6 +68,7 @@ test('makes each step the active one as the page scrolls through the section', a
 });
 
 test('plays a muted inline video only on step 2, once', async ({ page }) => {
+  test.setTimeout(90_000);
   await open(page);
   await expect(video(page)).toHaveAttribute('playsinline', '');
   await expect(video(page)).toHaveAttribute('poster', /process-poster\.jpg$/);
@@ -75,14 +76,20 @@ test('plays a muted inline video only on step 2, once', async ({ page }) => {
     true,
   );
   await scrollProcess(page, 0.5);
-  await expect
-    .poll(() => video(page).evaluate((v: HTMLVideoElement) => v.ended && v.paused), {
-      timeout: 12_000,
-    })
-    .toBe(true);
+  // The clip runs 5.3 s in real time; a loaded machine needs room (D25).
+  await video(page).evaluate(
+    (v: HTMLVideoElement) =>
+      v.ended || new Promise((done) => v.addEventListener('ended', done, { once: true })),
+    undefined,
+    { timeout: 30_000 },
+  );
+  expect(await video(page).evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
 });
 
-test('under reduced motion shows the sliced log and all steps, and plays nothing', async ({ page }) => {
+for (const size of [null, [1024, 768], [768, 1024]] as const) {
+const where = size ? ` at ${size.join('x')}` : '';
+test(`under reduced motion shows the sliced log and all steps, and plays nothing${where}`, async ({ page }) => {
+  if (size) await page.setViewportSize({ width: size[0], height: size[1] });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   await expect(video(page)).toHaveCount(0);
@@ -101,6 +108,7 @@ test('under reduced motion shows the sliced log and all steps, and plays nothing
   const height = await page.locator('#process').evaluate((el) => (el as HTMLElement).offsetHeight);
   expect(height).toBeLessThan(page.viewportSize()!.height * 2);
 });
+}
 
 for (const id of ['process', 'coffee'] as const) {
   const label = copy.nav.links.find((l) => l.target === id)!.label;

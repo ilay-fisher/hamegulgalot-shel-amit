@@ -19,7 +19,12 @@ async function scrollProcess(page: Page, progress: number) {
 }
 
 test.describe('D22: one picture per step', () => {
-  test('shows the still, the clip and the sliced log, forwards and backwards', async ({ page }) => {
+  for (const size of [null, [1024, 768], [768, 1024]] as const) {
+  const where = size ? ` at ${size.join('x')}` : '';
+  test(`shows the still, the clip and the sliced log, forwards and backwards${where}`, async ({ page }) => {
+    // The clip runs 5.3 s in real time; a loaded machine needs room (D25).
+    test.setTimeout(90_000);
+    if (size) await page.setViewportSize({ width: size[0], height: size[1] });
     await open(page);
     const media = page.locator('#process .process__media');
     const clip = page.locator('#process video');
@@ -43,7 +48,12 @@ test.describe('D22: one picture per step', () => {
     await page.waitForTimeout(2200);
     expect(await state()).toEqual({ t: 0, ended: false, p: '0' });
     await at(0.5, 2);
-    await expect.poll(async () => (await state()).ended, { timeout: 12_000 }).toBe(true);
+    await clip.evaluate(
+      (v: HTMLVideoElement) =>
+        v.ended || new Promise((done) => v.addEventListener('ended', done, { once: true })),
+      undefined,
+      { timeout: 30_000 },
+    );
     await at(0.95, 3);
     await expect
       .poll(() => slice.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth))
@@ -52,6 +62,7 @@ test.describe('D22: one picture per step', () => {
     await expect.poll(async () => (await state()).p).toBe('2');
     await at(0.05, 1);
   });
+  }
 
   test('uses the first frame of the clip as the step 1 still', async ({ page }) => {
     await open(page);
@@ -101,8 +112,9 @@ const freeBand = (page: Page) =>
     return { top: header, bottom: bar && bar.height ? bar.top : window.innerHeight };
   });
 
-test.describe('#coffee anchor lands with its heading on screen', () => {
-  const label = copy.nav.links.find((l) => l.target === 'coffee')!.label;
+for (const id of ['coffee', 'process'] as const) {
+ test.describe(`#${id} anchor lands with its heading on screen`, () => {
+  const label = copy.nav.links.find((l) => l.target === id)!.label;
   for (const [width, height] of ANCHOR_SIZES) {
     for (const how of ['keyboard', 'pointer'] as const) {
       test(`${how} at ${width}x${height}`, async ({ page }) => {
@@ -113,11 +125,11 @@ test.describe('#coffee anchor lands with its heading on screen', () => {
           await link.focus();
           await page.keyboard.press('Enter');
         } else await link.click();
-        await expectScrolledTo(page, 'coffee');
+        await expectScrolledTo(page, id);
         const band = await freeBand(page);
         await expect
           .poll(async () => {
-            const h2 = (await page.locator('#coffee h2').boundingBox())!;
+            const h2 = (await page.locator(`#${id} h2`).boundingBox())!;
             return h2.y >= band.top - 1 && h2.y + h2.height <= band.bottom + 1 ? 'inside' : h2.y;
           })
           .toBe('inside');
@@ -125,6 +137,7 @@ test.describe('#coffee anchor lands with its heading on screen', () => {
     }
   }
 });
+}
 
 const PICTURE_SIZES = [...ANCHOR_SIZES, [1280, 650], [320, 640], [900, 800]] as const;
 
@@ -206,35 +219,6 @@ test('never crops the process picture to a strip: it is usable or the layout is 
     expect(box.height, size).toBeGreaterThanOrEqual(220);
     expect(box.width / box.height, size).toBeCloseTo(0.8, 1);
   }
-});
-
-test('develops the still once and keeps the step across the short-screen threshold', async ({ page }) => {
-  let armed = 0;
-  page.on('console', (m) => m.text().includes('moment armed') && armed++);
-  await open(page, './?log=info');
-  const section = page.locator('#process');
-  await scrollProcess(page, 0.5);
-  await expect(section).toHaveAttribute('data-step', '2');
-  await expect.poll(() => armed).toBe(1);
-  // A visitor rests here before turning the screen.
-  await page.waitForTimeout(500);
-
-  await page.setViewportSize({ width: 1440, height: 500 });
-  await expect(section).not.toHaveAttribute('data-step');
-  await expect(section.locator('li').nth(1)).toBeInViewport({ ratio: 0.9 });
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(section).toHaveAttribute('data-step', '2');
-  await page.waitForTimeout(600);
-  await expect(section).toHaveAttribute('data-step', '2');
-  await expect(section.locator('.process__still')).toHaveCSS('filter', 'none');
-
-  await scrollProcess(page, 0.05);
-  await expect(section).toHaveAttribute('data-step', '1');
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await scrollProcess(page, 0.5);
-  await page.waitForTimeout(600);
-  expect(armed).toBe(1);
 });
 
 test('with no video the still stays, steps 1 and 3 work and the app logs no error', async ({ page }) => {
@@ -402,4 +386,141 @@ test('muted steps keep 4.5:1 and under reduced motion no step is muted', async (
   const still = await stepContrast(page);
   expect(new Set(still.map((t) => t.colour)).size).toBe(1);
   expect(still[0]!.ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+/** Heading fully between header and action bar, and the section landed where its anchor lands. */
+async function expectAtHeading(page: Page, label: string) {
+  await expect(async () => {
+    const band = await freeBand(page);
+    const h2 = (await page.locator('#process h2').boundingBox())!;
+    const top = await page.locator('#process').evaluate((el) => el.getBoundingClientRect().top);
+    expect(Math.abs(top), `${label}: section top`).toBeLessThan(6);
+    expect(h2.y, `${label}: h2 top`).toBeGreaterThanOrEqual(band.top - 1);
+    expect(h2.y + h2.height, `${label}: h2 bottom`).toBeLessThanOrEqual(band.bottom + 1);
+  }).toPass();
+}
+
+/** The section matches its layout: the stage on step 1, or the still list in full ink with no video. */
+async function expectConsistent(page: Page, live: boolean, label: string) {
+  const section = page.locator('#process');
+  if (live) {
+    await expect(section, label).toHaveAttribute('data-step', '1');
+    await expect(section.locator('li').first(), label).toHaveAttribute('data-active', 'true');
+    await expect(section.locator('.process__still'), label).toHaveCSS('filter', 'none');
+    return;
+  }
+  await expect(section, label).not.toHaveAttribute('data-step');
+  await expect(section.locator('video'), label).toHaveCount(0);
+  const looks = await section.locator('li :is(h3, p)').evaluateAll((els) =>
+    els.map((el) => `${getComputedStyle(el).color}|${getComputedStyle(el.closest('li')!).opacity}`),
+  );
+  expect(new Set(looks).size, `${label}: one ink for every step`).toBe(1);
+  expect(looks[0]!.endsWith('|1'), label).toBe(true);
+}
+
+/** Rests long enough for the page to have noted where the visitor is, as a person turning a screen does. */
+const rest = (page: Page) => page.waitForTimeout(700);
+
+test.describe('D25: a layout switch returns to the process heading', () => {
+  for (const [liveSize, stillSize] of [
+    [[390, 844], [844, 390]],
+    [[768, 1024], [1024, 500]],
+    [[1440, 900], [1440, 500]],
+  ] as const) {
+    for (const step of [1, 2, 3] as const) {
+      test(`${liveSize.join('x')} to ${stillSize.join('x')} and back from step ${step}`, async ({
+        page,
+      }) => {
+        let armed = 0;
+        page.on('console', (m) => m.text().includes('moment armed') && armed++);
+        await page.setViewportSize({ width: liveSize[0], height: liveSize[1] });
+        await open(page, './?log=info');
+        await scrollProcess(page, (step - 0.5) / 3);
+        await expect(page.locator('#process')).toHaveAttribute('data-step', String(step));
+        await expect.poll(() => armed).toBe(1);
+        await rest(page);
+
+        for (const [size, live] of [
+          [stillSize, false],
+          [liveSize, true],
+        ] as const) {
+          await page.setViewportSize({ width: size[0], height: size[1] });
+          const label = `${size.join('x')} from step ${step}`;
+          await expectConsistent(page, live, label);
+          await expectAtHeading(page, label);
+          await rest(page);
+          // Still there after the page has settled.
+          await expectAtHeading(page, `${label}, settled`);
+        }
+        expect(armed).toBe(1);
+      });
+    }
+  }
+
+  for (const [where, selector] of [
+    ['above, in the hero', 'h1'],
+    ['below, in the coffee section', '#coffee h2'],
+  ] as const) {
+    test(`does not move a visitor who is ${where}`, async ({ page }) => {
+      const returns: string[] = [];
+      page.on('console', (m) => m.text().includes('returned to the heading') && returns.push(m.text()));
+      await open(page, './?log=info');
+      await page.locator(selector).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await rest(page);
+      for (const height of [500, 900]) {
+        await page.setViewportSize({ width: 1440, height });
+        await rest(page);
+        await expect(page.locator(selector)).toBeInViewport();
+      }
+      expect(returns).toEqual([]);
+    });
+  }
+});
+
+test.describe('the stage is used only where its text column fits', () => {
+  for (const [width, height] of [
+    [640, 560],
+    [640, 600],
+    [700, 600],
+    [768, 600],
+  ] as const) {
+    test(`${width}x${height}: rules and steps clear the heading and stay inside`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      for (const progress of [0.05, 0.5, 0.95]) {
+        await scrollProcess(page, progress);
+        await page.waitForTimeout(400);
+        const found = await page.evaluate(() => {
+          const section = document.getElementById('process')!;
+          const box = (sel: string) => section.querySelector(sel)!.getBoundingClientRect();
+          const stage = box('.process__stage');
+          const rules = section.querySelector('.process__rules')?.getBoundingClientRect();
+          const parts = [...section.querySelectorAll('.process__words :is(h3, p, .process__rules)')]
+            .filter((el) => !el.closest('li') || getComputedStyle(el.closest('li')!).opacity !== '0')
+            .map((el) => el.getBoundingClientRect());
+          return {
+            live: section.classList.contains('is-live'),
+            spill: Math.max(
+              0,
+              ...parts.map((r) => Math.max(stage.top - r.top, r.bottom - stage.bottom)),
+            ),
+            rulesGap: rules ? rules.top - box('h2').bottom : null,
+          };
+        });
+        expect(found.spill, `at ${progress}`).toBeLessThanOrEqual(1);
+        if (found.live) expect(found.rulesGap, `at ${progress}`).toBeGreaterThanOrEqual(24);
+      }
+    });
+  }
+});
+
+test('in the still layout the steps start under the heading, level with the picture', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  const picture = (await page.locator('#process .process__media').boundingBox())!;
+  const first = (await page.locator('#process li h3').first().boundingBox())!;
+  expect(Math.abs(first.y - picture.y)).toBeLessThan(16);
 });
