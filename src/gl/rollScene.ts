@@ -493,8 +493,26 @@ function mount(
         });
   visibility?.observe(container);
 
+  /** Stops the loop and lets go of everything outside the scene that would call back into it. */
+  const detach = () => {
+    disposed = true;
+    sync();
+    sizes?.disconnect();
+    visibility?.disconnect();
+    container.removeEventListener('pointermove', onPointer);
+    container.removeEventListener('pointerleave', releasePointer);
+    document.removeEventListener('visibilitychange', onVisibility);
+    canvas.removeEventListener('webglcontextlost', sync);
+  };
+
   container.dataset.crumbs = String(crumbs.length);
-  resize();
+  try {
+    resize();
+  } catch (error) {
+    // The caller has no handle to dispose yet; it releases the renderer, textures and canvas itself.
+    detach();
+    throw error;
+  }
 
   const compile = async () => {
     // Without the extension three.js warns, and compileAsync would not be any less blocking.
@@ -535,14 +553,7 @@ function mount(
     },
     dispose() {
       if (disposed) return;
-      disposed = true;
-      sync();
-      sizes?.disconnect();
-      visibility?.disconnect();
-      container.removeEventListener('pointermove', onPointer);
-      container.removeEventListener('pointerleave', releasePointer);
-      document.removeEventListener('visibilitychange', onVisibility);
-      canvas.removeEventListener('webglcontextlost', sync);
+      detach();
       for (const g of [sliceGeometry, crumbGeometry, shadowGeometry]) g.dispose();
       for (const m of [faceMaterial, doughMaterial, crumbMaterial, shadowMaterial]) m.dispose();
       for (const t of [faceMap, roughMap, doughMap, shadowMap]) t.dispose();
