@@ -20,11 +20,14 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
 }
 
 afterEach(() => cleanup());
-// ScrollTrigger keeps a 250ms interval that can fire after jsdom is torn down ("requestAnimationFrame
-// is not defined"), which fails the whole run now and then.
-afterAll(async () => {
-  if (typeof window === 'undefined') return;
-  // The project's module, so the plugin is registered and can be disabled.
-  const { ScrollTrigger } = await import('../lib/gsap');
-  ScrollTrigger.disable();
-});
+// ScrollTrigger starts 250ms intervals that can fire after jsdom is torn down ("requestAnimationFrame
+// is not defined"), which fails the whole run now and then. Every interval a test file starts is
+// cleared when the file is done.
+const intervals: ReturnType<typeof setInterval>[] = [];
+const startInterval = globalThis.setInterval;
+globalThis.setInterval = ((...args: Parameters<typeof setInterval>) => {
+  const id = startInterval(...args);
+  intervals.push(id);
+  return id;
+}) as typeof setInterval;
+afterAll(() => intervals.splice(0).forEach((id) => clearInterval(id)));
