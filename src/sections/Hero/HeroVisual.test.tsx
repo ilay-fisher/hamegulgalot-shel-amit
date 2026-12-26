@@ -39,7 +39,8 @@ describe('HeroVisual when the start fails', () => {
     await vi.waitFor(() => expect(container.querySelector('[data-hero-visual="still"]')).not.toBeNull());
     expect(screen.getByRole('img', { name: copy.alts.singleBox })).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(warn.mock.calls.flat().join(' ')).toContain('start-failed');
+    // The reason is logged by an effect, which can run after the still is already in the DOM.
+    await vi.waitFor(() => expect(warn.mock.calls.flat().join(' ')).toContain('start-failed'));
     unmount();
     warn.mockRestore();
     failStart = 'no';
