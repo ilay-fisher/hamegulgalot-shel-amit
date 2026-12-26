@@ -12,7 +12,7 @@ Global rules: `~/.claude/CLAUDE.md` and `~/Documents/claude_sites/CLAUDE.md`. Th
 
 ## Commands
 - `npm run dev -- --port <3000+WS#>` — dev server (each workstream has its own port, see `docs/PLAN.md`).
-- `npm run ci` — clean install, lint, typecheck, unit, build, e2e. Must be green before a PR.
+- `npm run ci` — clean install, lint, typecheck, unit, build, e2e. The same checks run on GitHub Actions for every PR and every push to `main` (D26, replaces the workspace "local CI only" rule). Red = no merge.
 - `npm run build` / `npm run preview` — production build; motion is always checked on the production build.
 
 ## Hard rules
