@@ -1,10 +1,11 @@
+/* eslint-disable */
 // TEMPORARY (D30): mobile Lighthouse and roll timing for main and this head, alternating, one job.
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const RUNS = 7;
-const sites = { main: ['base', 4174], head: ['head', 4175] };
+const sites = { main: ['base', 4174], head: ['head', 4175], headWithoutD30: ['nod30', 4176] };
 const servers = Object.values(sites).map(([dir, port]) =>
   spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort'], {
     cwd: dir,
@@ -18,7 +19,7 @@ const out = (line) => {
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 await new Promise((r) => setTimeout(r, 4000));
 
-const rows = { main: [], head: [] };
+const rows = { main: [], head: [], headWithoutD30: [] };
 for (let i = 1; i <= RUNS; i++) {
   for (const [name, [, port]] of Object.entries(sites)) {
     execFileSync(
@@ -47,7 +48,7 @@ const { chromium } = createRequire(`${process.cwd()}/head/package.json`)('@playw
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 // A phone viewport, unthrottled and then on a slow-4G link with a 4x slower processor.
 for (const throttled of [false, true]) {
-  const times = { main: [], head: [] };
+  const times = { main: [], head: [], headWithoutD30: [] };
   for (let i = 1; i <= RUNS; i++) {
     for (const [name, [, port]] of Object.entries(sites)) {
       const context = await browser.newContext({ viewport: { width: 412, height: 823 }, isMobile: true, hasTouch: true });
