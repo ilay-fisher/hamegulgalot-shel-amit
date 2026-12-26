@@ -12,8 +12,8 @@ import { copy } from '../../content/copy';
 import { media, publicUrl } from '../../content/media';
 import { createLogger } from '../../lib/logger';
 import { usePrefersReducedMotion } from '../../lib/motion';
-import { useKeepStep } from './useKeepStep';
 import { useProcessMoment } from './useProcessMoment';
+import { useReturnToHeading } from './useReturnToHeading';
 import { useSegmentPlayback } from './useSegmentPlayback';
 import { useStageFits } from './useStageFits';
 import './Process.css';
@@ -38,7 +38,7 @@ export function Process() {
     log.info('moment off, still layout', { reason: off });
   }, [off]);
   const { step, playing } = useProcessMoment(root, steps.length, live);
-  useKeepStep(root, steps.length, live);
+  useReturnToHeading(root, live);
   useSegmentPlayback(video, playing && !failed && step === 1);
 
   const poster = publicUrl(clip.poster!);

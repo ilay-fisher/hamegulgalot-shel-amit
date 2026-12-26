@@ -12,7 +12,7 @@ main > #process.section > .wrap { display: flex; flex-direction: column; gap: va
   grid-template-areas: 'words media';
   gap: var(--s-7);
 }
-#process .process__words { grid-area: words; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-6); }
+#process .process__words { grid-area: words; display: flex; flex-direction: column; justify-content: flex-start; gap: var(--s-6); }
 #process .process__steps { display: grid; gap: var(--s-6); }
 #process .process__steps li { display: grid; gap: var(--s-3); }
 #process .process__steps h3 { font-size: var(--t-h3); }
@@ -63,6 +63,15 @@ main > #process.section.is-live > .wrap {
 #process.is-live .process__steps li { color: var(--muted); }
 #process.is-live .process__steps li :is(h3, p) { color: inherit; }
 #process.is-live .process__steps li[data-active='true'] { color: var(--ink); }
+
+/* on a short screen the three steps are set tighter, so the column still fits beside the picture */
+@media (max-height: 699px) {
+  #process.is-live .process__words { gap: var(--s-4); }
+  #process.is-live .process__steps { gap: var(--s-4); }
+  #process.is-live .process__steps li { gap: var(--s-2); }
+  #process.is-live .process__steps h3 { font-size: var(--t-h3); }
+  #process.is-live .process__steps p { font-size: var(--t-body, 17px); }
+}
 
 /* the fixed two-row header is as tall as the kit's top padding, so the heading gets air of its own */
 @media (max-width: 900px) {
