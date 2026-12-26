@@ -23,8 +23,7 @@ main > section#boxes { height: auto; min-height: 0; }
   height: auto;
 }
 #boxes .boxes__head { grid-area: head; display: grid; gap: var(--s-4); margin-block-end: var(--s-4); }
-/* One lead size for Trust, Boxes and Closing. */
-#boxes .boxes__head p { font-size: clamp(20px, 1vw + 16px, 28px); line-height: 1.4; max-width: 34ch; text-wrap: balance; }
+#boxes .boxes__head p { font-size: var(--lead-size); line-height: 1.4; max-width: 34ch; text-wrap: balance; }
 #boxes .boxes__tall { grid-area: tall; }
 #boxes .boxes__small-a { grid-area: a; }
 #boxes .boxes__small-b { grid-area: b; }
@@ -42,6 +41,8 @@ main > section#boxes { height: auto; min-height: 0; }
 /* An upright tablet: the same stack with shorter crops, so it fills about one screen. */
 @media (min-width: 640px) and (max-width: 899px) {
   #boxes .boxes__tall .boxes__frame { aspect-ratio: 16 / 11; }
+  /* The top tub sits at the top of the photograph: crop from the bottom only. */
+  #boxes .boxes__tall img { object-position: 50% 0; }
   #boxes .boxes__small-a .boxes__frame,
   #boxes .boxes__small-b .boxes__frame { aspect-ratio: 1; }
 }
@@ -57,6 +58,26 @@ main > section#boxes { height: auto; min-height: 0; }
   #boxes .boxes__head { align-self: start; padding-inline-end: var(--s-7); }
   /* 628x706 at 1440x900: the tall picture fills that screen exactly. */
   #boxes .boxes__tall .boxes__frame { aspect-ratio: 8 / 9; }
+}
+
+/* A short desktop screen: the whole composition is one screen minus the header, and the frames take the
+   height that is left, so no picture is cut at the fold. */
+@media (min-width: 900px) and (max-height: 720px) {
+  main > section#boxes {
+    min-height: 0;
+    padding-block: calc(var(--nav) + var(--s-6)) var(--s-5);
+  }
+  #boxes .boxes {
+    height: calc(100svh - var(--nav) - var(--s-6) - var(--s-5));
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #boxes .boxes__tall,
+  #boxes .boxes__small-a,
+  #boxes .boxes__small-b { align-self: stretch; min-height: 0; }
+  #boxes .boxes__tall .boxes__frame,
+  #boxes .boxes__small-a .boxes__frame,
+  #boxes .boxes__small-b .boxes__frame { aspect-ratio: auto; height: 100%; }
+  #boxes .boxes__tall img { object-position: 50% 0; }
 }
 
 /* Hover (taste rule 5): the photograph zooms inside its frame, on the snappy spring. */

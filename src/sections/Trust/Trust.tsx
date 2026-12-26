@@ -27,7 +27,7 @@ export function Trust() {
           </ul>
         </div>
         <Reveal className="trust__picture">
-          <Photo id="glove" sizes="(min-width: 900px) 628px, 100vw" />
+          <Photo id="glove" sizes="(min-width: 1024px) 628px, 100vw" />
         </Reveal>
       </div>
     </section>

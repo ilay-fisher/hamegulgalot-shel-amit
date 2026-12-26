@@ -4,11 +4,11 @@ import { ActionBar } from '../ActionBar/ActionBar';
 import { Footer } from '../Footer/Footer';
 import { Nav } from '../Nav/Nav';
 
-/** Page shell. */
-export function Shell({ children }: { children: ReactNode }) {
+/** Page shell. `home` is passed on to the header on pages other than the home page. */
+export function Shell({ children, home }: { children: ReactNode; home?: string }) {
   return (
     <>
-      <Nav />
+      <Nav home={home} />
       <main id="top" tabIndex={-1}>
         {children}
       </main>

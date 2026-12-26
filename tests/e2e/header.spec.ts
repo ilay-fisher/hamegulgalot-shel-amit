@@ -62,3 +62,34 @@ for (const width of [1440, 1024]) {
     expect(Math.abs(edges.nav - edges.content)).toBeLessThan(1.5);
   });
 }
+
+/** The links' boxes and the header's content edge, right to left. */
+async function linkBoxes(page: Page) {
+  return page.evaluate(() => ({
+    links: [...document.querySelectorAll('header nav a')].map((a) => {
+      const r = a.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: Math.round(r.top) };
+    }),
+    edge: document.querySelector('header .nav__logo--narrow')!.getBoundingClientRect().right,
+  }));
+}
+
+for (const width of [600, 768, 900]) {
+  test(`groups the three links from the start edge at ${width}px`, async ({ page }) => {
+    await open(page, width);
+    const { links, edge } = await linkBoxes(page);
+    expect(new Set(links.map((l) => l.top)).size, 'one row').toBe(1);
+    const gaps = [links[0]!.left - links[1]!.right, links[1]!.left - links[2]!.right];
+    expect(Math.abs(gaps[0]! - gaps[1]!)).toBeLessThan(1);
+    expect(gaps[0]).toBeGreaterThanOrEqual(16);
+    expect(gaps[0]).toBeLessThanOrEqual(48);
+    expect(Math.abs(links[0]!.right - edge)).toBeLessThan(1.5);
+  });
+}
+
+test('keeps the three links on one row inside a 320px screen', async ({ page }) => {
+  await open(page, 320);
+  const { links } = await linkBoxes(page);
+  expect(new Set(links.map((l) => l.top)).size).toBe(1);
+  expect(Math.min(...links.map((l) => l.left))).toBeGreaterThanOrEqual(0);
+});

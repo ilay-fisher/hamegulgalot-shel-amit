@@ -1,14 +1,14 @@
 /** The site's single action: a link that opens the WhatsApp chat (R4). */
 import { copy } from '../../content/copy';
 import { createLogger } from '../../lib/logger';
+import { WHATSAPP_URL } from '../../lib/whatsappUrl';
 
 const log = createLogger('cta');
 
-/** The only place the wa.me URL is built. */
-export const WHATSAPP_URL = `https://wa.me/${copy.whatsapp.number}?text=${encodeURIComponent(copy.whatsapp.message)}`;
+export { WHATSAPP_URL };
 
 /** Where on the page a CTA sits; logged with every click. */
-export type CtaPlacement = 'nav' | 'hero' | 'closing' | 'action-bar';
+export type CtaPlacement = 'nav' | 'hero' | 'closing' | 'action-bar' | 'not-found';
 
 /** Props for {@link WhatsAppCta}. */
 export interface WhatsAppCtaProps {

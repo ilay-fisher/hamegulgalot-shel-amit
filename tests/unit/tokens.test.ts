@@ -45,3 +45,14 @@ describe('dealt palette (limewash-ochre)', () => {
     expect(contrast('--p-inv-ink', '--p-inv-bg')).toBeGreaterThanOrEqual(7);
   });
 });
+
+describe('lead size', () => {
+  it('is one shared token used by Trust, Boxes and Closing', () => {
+    expect(token('--lead-size')).toContain('clamp(');
+    for (const name of ['Trust', 'Boxes', 'Closing']) {
+      const sheet = readFileSync(join(process.cwd(), `src/sections/${name}/${name}.css`), 'utf8');
+      expect(sheet, name).toContain('font-size: var(--lead-size)');
+      expect(sheet, name).not.toContain('clamp(20px');
+    }
+  });
+});

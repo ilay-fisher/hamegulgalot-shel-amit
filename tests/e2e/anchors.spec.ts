@@ -14,6 +14,27 @@ async function open(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/**
+ * Opens the page on Playwright's clock and then stops it, so the glide advances only when the test
+ * says so. With real time a late key press on a busy machine found the glide already finished.
+ */
+async function openFrozen(page: Page) {
+  await page.clock.install();
+  await open(page);
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+}
+
+/** The glide toward `#coffee` has started, is well short of it, and goes no further. */
+async function expectStoppedMidGlide(page: Page) {
+  // A wheel turn scrolls a few pixels of its own; let that finish before reading the position.
+  await page.clock.runFor(300);
+  const stopped = await page.evaluate(() => window.scrollY);
+  expect(stopped, 'the glide had started').toBeGreaterThan(0);
+  await page.clock.runFor(2000);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - stopped)).toBeLessThan(8);
+  expect(await sectionTop(page, 'coffee'), 'well short of the target').toBeGreaterThan(200);
+}
+
 const navLink = (page: Page, i: number) =>
   page.locator('header nav').getByRole('link', { name: copy.nav.links[i]!.label });
 
@@ -71,13 +92,11 @@ for (const viewport of SIZES) {
         page,
       }) => {
         test.skip(motion === 'reduce', 'there is no smooth scroll to stop');
+        await openFrozen(page);
         await navLink(page, 2).click();
-        await page.waitForTimeout(150);
+        await page.clock.runFor(150);
         await page.keyboard.press('Shift');
-        const stopped = await page.evaluate(() => window.scrollY);
-        await page.waitForTimeout(700);
-        expect(Math.abs((await page.evaluate(() => window.scrollY)) - stopped)).toBeLessThan(8);
-        expect(await sectionTop(page, 'coffee')).toBeGreaterThan(200);
+        await expectStoppedMidGlide(page);
       });
 
       test('@gl-heavy pointer click, then Tab keeps the focused control on screen', async ({
@@ -95,10 +114,9 @@ for (const viewport of SIZES) {
 }
 
 test('@gl-heavy a wheel turn during a pointer scroll ends it', async ({ page }) => {
-  await open(page);
+  await openFrozen(page);
   await navLink(page, 2).click();
-  await page.waitForTimeout(150);
+  await page.clock.runFor(150);
   await page.mouse.wheel(0, 4);
-  await scrollSettled(page);
-  expect(await sectionTop(page, 'coffee')).toBeGreaterThan(200);
+  await expectStoppedMidGlide(page);
 });

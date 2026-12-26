@@ -1,6 +1,6 @@
-/* Trust: words at the inline start, the glove picture at the end; one column under 640px. The picture is
-   always the whole square photograph. Content sets the height; on a landscape desktop the section is at
-   least one screen. The ground and its colours come from .ground-inverse. */
+/* Trust: words at the inline start, the glove picture at the end; one column under 1024px, the picture
+   under the words. The picture is always the whole square photograph. Content sets the height; on a
+   landscape desktop the section is at least one screen. The ground and its colours come from .ground-inverse. */
 main > section#trust { height: auto; min-height: 0; }
 @media (min-width: 900px) and (orientation: landscape) {
   main > section#trust {
@@ -24,8 +24,7 @@ main > section#trust { height: auto; min-height: 0; }
 
 #trust .trust__words { display: grid; gap: var(--s-7); }
 #trust .trust__head { display: grid; gap: var(--s-4); }
-/* One lead size for Trust, Boxes and Closing. */
-#trust .trust__head p { font-size: clamp(20px, 1vw + 16px, 28px); line-height: 1.4; text-wrap: balance; }
+#trust .trust__head p { font-size: var(--lead-size); line-height: 1.4; text-wrap: balance; }
 
 /* The promises: big, calm lines of display type, each closed by one hairline. */
 #trust .trust__promises { list-style: none; margin: 0; padding: 0; }
@@ -49,13 +48,27 @@ main > section#trust { height: auto; min-height: 0; }
   border-radius: var(--r-lg);
 }
 
-@media (min-width: 640px) {
-  #trust .trust { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-7); }
-}
 @media (min-width: 900px) {
-  #trust .trust { column-gap: var(--s-8); }
   #trust .trust__promises li { padding-block: var(--s-6); }
+}
+@media (min-width: 1024px) {
+  #trust .trust { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-8); }
+}
+/* A short desktop screen: the section is as tall as its content, and the content fits under the header
+   after a nav jump. The promises tighten and the square picture is never taller than the room left. */
+@media (min-width: 1024px) and (max-height: 720px) {
+  main > section#trust {
+    min-height: 0;
+    padding-block: calc(var(--nav) + var(--s-6)) var(--s-5);
+  }
+  #trust .trust__words,
+  #trust .trust__head { gap: var(--s-4); }
+  #trust .trust__promises li { padding-block: var(--s-4); font-size: min(48px, 6svh); }
   #trust .trust__promises li:last-child { padding-block-end: 0; }
+  #trust .trust__picture {
+    justify-self: end;
+    width: min(100%, calc(100svh - var(--nav) - var(--s-6) - var(--s-5)));
+  }
 }
 
 /* At 900px and under the header is as tall as the section's top padding (shared tokens, not ours to

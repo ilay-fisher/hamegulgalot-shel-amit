@@ -15,8 +15,7 @@ main > section#closing {
 }
 /* On the h1's scale: large, and never above the page's name. */
 #closing h2 { font-size: var(--ly-h1); line-height: 1.1; }
-/* One lead size for Trust, Boxes and Closing. */
-#closing .closing__text { font-size: clamp(20px, 1vw + 16px, 28px); line-height: 1.4; max-width: 44ch; text-wrap: balance; }
+#closing .closing__text { font-size: var(--lead-size); line-height: 1.4; max-width: 44ch; text-wrap: balance; }
 #closing .btn--wide { margin-block-start: var(--s-6); }
 #closing .closing__phone {
   font-family: var(--font-display);

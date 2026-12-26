@@ -196,6 +196,31 @@ describe('when the start goes wrong', () => {
     expect(renderer.dispose).toHaveBeenCalledOnce();
   });
 
+  it('detaches its observers and listeners when the first resize throws', async () => {
+    const disconnected: string[] = [];
+    for (const name of ['ResizeObserver', 'IntersectionObserver'])
+      vi.stubGlobal(
+        name,
+        class {
+          observe() {}
+          disconnect() {
+            disconnected.push(name);
+          }
+        },
+      );
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const container = document.createElement('div');
+    const renderer = fake();
+    renderer.setSize = () => {
+      throw new Error('forced');
+    };
+    await expect(createRollScene({ container, createRenderer: () => renderer })).rejects.toThrow('forced');
+    expect(disconnected.sort()).toEqual(['IntersectionObserver', 'ResizeObserver']);
+    expect(removed.mock.calls.map(([type]) => type)).toContain('visibilitychange');
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(renderer.dispose).toHaveBeenCalledOnce();
+  });
+
   it('gives up before the first frame when a shader program did not link', async () => {
     const container = document.createElement('div');
     const renderer = fake();
