@@ -86,7 +86,11 @@ test('under reduced motion shows the sliced log and all steps, and plays nothing
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   await expect(video(page)).toHaveCount(0);
-  const poster = page.getByRole('img', { name: copy.alts.processSlice });
+  const poster = page.locator('#process .process__media');
+  await expect(poster).toHaveAttribute('aria-label', copy.alts.processSlice);
+  await expect(poster.locator('img')).toHaveCount(1);
+  await expect(poster.locator('img')).toHaveCSS('opacity', '1');
+  await expect(poster.locator('.process__slice')).toHaveCSS('opacity', '1');
   await poster.scrollIntoViewIfNeeded();
   await expect(poster).toBeVisible();
   for (const step of copy.process.steps) {

@@ -74,7 +74,10 @@ describe('Process', () => {
     stubMedia(query);
     render(<Process />);
     expect(section().querySelector('video')).toBeNull();
-    const picture = screen.getByRole('img', { name: copy.alts.processSlice });
+    // The photo inside carries the same alt; the stage wrapper is the one picture announced.
+    const picture = section().querySelector('.process__media')!;
+    expect(picture).toHaveAttribute('role', 'img');
+    expect(picture).toHaveAttribute('aria-label', copy.alts.processSlice);
     const images = picture.querySelectorAll('img');
     expect(images).toHaveLength(1);
     expect(images[0]).toHaveAttribute('src', expect.stringContaining('process-slice'));
