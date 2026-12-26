@@ -1,6 +1,7 @@
 /**
  * The hero's picture (DECISIONS D2, D18, D19): the WebGL roll, or the still of one box under reduced
- * motion, without WebGL2 and whenever the scene fails to load, start, link or keep its context. The scene is a lazy chunk; this component links it
+ * motion, without WebGL2 and whenever the scene fails to load, start, link or keep its context. The scene is a lazy chunk, asked for only after
+ * the largest paint (D30); this component links it
  * to the scroll and owns the pause button, which appears with the drawn slice. The box has the same
  * size in every state and rests quietly while the scene loads, so nothing shifts or swaps.
  */
@@ -11,7 +12,7 @@ import type { RollScene } from '../../gl/rollScene';
 import { isWebGLAvailable } from '../../gl/stageLogic';
 import { pickLoudSlot } from '../../lib/arbiter';
 import { gsap } from '../../lib/gsap';
-import { lazyModule } from '../../lib/lazyModule';
+import { afterLargestPaint, lazyModule } from '../../lib/lazyModule';
 import { createLogger } from '../../lib/logger';
 import { usePrefersReducedMotion } from '../../lib/motion';
 import { decideHeroMode, type HeroFailure } from './heroMode';
@@ -60,18 +61,21 @@ export function HeroVisual() {
         // A reason already reported by a callback stays.
         else setFailure((reported) => reported ?? 'context-failed');
     };
-    loadScene().then(
-      (module) =>
-        start(module).catch((error: unknown) => {
-          log.warn('the scene could not start', error);
-          if (!cancelled) setFailure('start-failed');
-        }),
-      () => {
-        if (!cancelled) setFailure('load-error');
-      },
-    );
+    const stopWaiting = afterLargestPaint(() => {
+      loadScene().then(
+        (module) =>
+          start(module).catch((error: unknown) => {
+            log.warn('the scene could not start', error);
+            if (!cancelled) setFailure('start-failed');
+          }),
+        () => {
+          if (!cancelled) setFailure('load-error');
+        },
+      );
+    });
     return () => {
       cancelled = true;
+      stopWaiting();
       created?.dispose();
       setScene(null);
       setDrawn(false);
