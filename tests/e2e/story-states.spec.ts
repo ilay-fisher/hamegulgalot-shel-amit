@@ -457,6 +457,19 @@ test.describe('D25: a layout switch returns to the process heading', () => {
     }
   }
 
+  test('cuts off a step fade still running when the layout turns still', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await scrollProcess(page, 0.5);
+    await expect(page.locator('#process')).toHaveAttribute('data-step', '2');
+    await rest(page);
+    // Step 3 has only just begun to fade in when the phone is turned.
+    await scrollProcess(page, 0.85);
+    await expect(page.locator('#process')).toHaveAttribute('data-step', '3');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expectConsistent(page, false, 'turned during the fade');
+  });
+
   // D25: outside the section we do nothing. Where the content then lies is the browser's doing: the
   // scroll position is kept while the sections, sized in screen heights, change under it.
   test('does not scroll for a visitor who is above, in the hero', async ({ page }) => {
@@ -517,8 +530,7 @@ test.describe('D25: a layout switch during a wheel glide', () => {
           await page.mouse.wheel(0, turn);
           await page.waitForTimeout(delay);
           await page.setViewportSize({ width: size[0], height: size[1] });
-          // Retried: the steps' ink is still fading in the first moments after the switch.
-          await expect(() => expectConsistent(page, live, label)).toPass();
+          await expectConsistent(page, live, label);
           await expectAtHeading(page, label);
           // Longer than a glide: nothing carries the page away afterwards.
           await page.waitForTimeout(1500);
@@ -551,6 +563,9 @@ test.describe('the stage is used only where its text column fits', () => {
       for (const progress of [0.05, 0.5, 0.95]) {
         await scrollProcess(page, progress);
         await page.waitForTimeout(400);
+        // The heading rises once as it comes into view, and its box moves with it: measure it at rest.
+        // On a slow machine that rise can still be starting after the pause above.
+        await expect(page.locator('#process h2')).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
         const found = await page.evaluate(() => {
           const section = document.getElementById('process')!;
           const box = (sel: string) => section.querySelector(sel)!.getBoundingClientRect();
