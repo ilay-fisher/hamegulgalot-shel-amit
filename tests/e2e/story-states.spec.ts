@@ -410,6 +410,18 @@ async function expectAtHeading(page: Page, label: string) {
   }).toPass();
 }
 
+/**
+ * A step that was fading in when the layout switched finishes its fade in the still layout, so the
+ * steps' ink is read once their transitions and animations have ended (D29). The wait is for the
+ * browser's animations only: the check after it still runs once.
+ */
+async function expectFadesEnded(page: Page) {
+  const steps = page.locator('#process li');
+  await expect
+    .poll(() => steps.evaluateAll((els) => els.reduce((n, el) => n + el.getAnimations({ subtree: true }).length, 0)))
+    .toBe(0);
+}
+
 /** The section matches its layout: the stage on step 1, or the still list in full ink with no video. */
 async function expectConsistent(page: Page, live: boolean, label: string) {
   const section = page.locator('#process');
@@ -421,6 +433,7 @@ async function expectConsistent(page: Page, live: boolean, label: string) {
   }
   await expect(section, label).not.toHaveAttribute('data-step');
   await expect(section.locator('video'), label).toHaveCount(0);
+  await expectFadesEnded(page);
   const looks = await section.locator('li :is(h3, p)').evaluateAll((els) =>
     els.map((el) => `${getComputedStyle(el).color}|${getComputedStyle(el.closest('li')!).opacity}`),
   );
@@ -467,19 +480,6 @@ test.describe('D25: a layout switch returns to the process heading', () => {
     }
   }
 
-  test('cuts off a step fade still running when the layout turns still', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
-    await scrollProcess(page, 0.5);
-    await expect(page.locator('#process')).toHaveAttribute('data-step', '2');
-    await rest(page);
-    // Step 3 has only just begun to fade in when the phone is turned.
-    await scrollProcess(page, 0.85);
-    await expect(page.locator('#process')).toHaveAttribute('data-step', '3');
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expectConsistent(page, false, 'turned during the fade');
-  });
-
   // D25: outside the section we do nothing. Where the content then lies is the browser's doing: the
   // scroll position is kept while the sections, sized in screen heights, change under it.
   test('does not scroll for a visitor who is above, in the hero', async ({ page }) => {
@@ -502,14 +502,18 @@ test.describe('D25: a layout switch returns to the process heading', () => {
     await open(page, './?log=info');
     await page.locator('#coffee h2').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await rest(page);
-    for (const height of [500, 900]) {
-      await page.setViewportSize({ width: 1440, height });
-      await rest(page);
-      const bottom = await page
-        .locator('#process')
-        .evaluate((el) => el.getBoundingClientRect().bottom / window.innerHeight);
-      expect(bottom, `${height}: still past the process section`).toBeLessThan(0.5);
-    }
+    await page.setViewportSize({ width: 1440, height: 500 });
+    await rest(page);
+    const bottom = await page
+      .locator('#process')
+      .evaluate((el) => el.getBoundingClientRect().bottom / window.innerHeight);
+    expect(bottom, '500: still past the process section').toBeLessThan(0.5);
+    const short = await page.evaluate(() => window.scrollY);
+    // At 500 the page is shorter than where the visitor was, so where they are once it grows back is
+    // left to the browser's scroll anchoring (D29). What the site owes: it does not take them back up.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await rest(page);
+    expect(await page.evaluate(() => window.scrollY), '900: not moved up').toBeGreaterThanOrEqual(short);
     expect(returns).toEqual([]);
   });
 });
