@@ -457,24 +457,38 @@ test.describe('D25: a layout switch returns to the process heading', () => {
     }
   }
 
-  for (const [where, selector] of [
-    ['above, in the hero', 'h1'],
-    ['below, in the coffee section', '#coffee h2'],
-  ] as const) {
-    test(`does not move a visitor who is ${where}`, async ({ page }) => {
-      const returns: string[] = [];
-      page.on('console', (m) => m.text().includes('returned to the heading') && returns.push(m.text()));
-      await open(page, './?log=info');
-      await page.locator(selector).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  // D25: outside the section we do nothing. Where the content then lies is the browser's doing: the
+  // scroll position is kept while the sections, sized in screen heights, change under it.
+  test('does not scroll for a visitor who is above, in the hero', async ({ page }) => {
+    const returns: string[] = [];
+    page.on('console', (m) => m.text().includes('returned to the heading') && returns.push(m.text()));
+    await open(page, './?log=info');
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await rest(page);
+    for (const height of [500, 900]) {
+      await page.setViewportSize({ width: 1440, height });
       await rest(page);
-      for (const height of [500, 900]) {
-        await page.setViewportSize({ width: 1440, height });
-        await rest(page);
-        await expect(page.locator(selector)).toBeInViewport();
-      }
-      expect(returns).toEqual([]);
-    });
-  }
+      expect(await page.evaluate(() => window.scrollY)).toBe(200);
+    }
+    expect(returns).toEqual([]);
+  });
+
+  test('does not pull a visitor who is below back to the process section', async ({ page }) => {
+    const returns: string[] = [];
+    page.on('console', (m) => m.text().includes('returned to the heading') && returns.push(m.text()));
+    await open(page, './?log=info');
+    await page.locator('#coffee h2').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await rest(page);
+    for (const height of [500, 900]) {
+      await page.setViewportSize({ width: 1440, height });
+      await rest(page);
+      const bottom = await page
+        .locator('#process')
+        .evaluate((el) => el.getBoundingClientRect().bottom / window.innerHeight);
+      expect(bottom, `${height}: still past the process section`).toBeLessThan(0.5);
+    }
+    expect(returns).toEqual([]);
+  });
 });
 
 test.describe('the stage is used only where its text column fits', () => {
