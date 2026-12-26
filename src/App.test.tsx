@@ -23,7 +23,7 @@ describe('App page structure (R2, R3, R7)', () => {
       'href',
       '#process',
     );
-    expect(within(hero).getByRole('img', { name: copy.alts.hero })).toBeInTheDocument();
+    expect(within(hero).getByRole('img', { name: copy.alts.singleBox })).toBeInTheDocument();
   });
 
   it('renders the sections in order, each with its h2', () => {

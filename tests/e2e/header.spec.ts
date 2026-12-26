@@ -62,23 +62,3 @@ for (const width of [1440, 1024]) {
     expect(Math.abs(edges.nav - edges.content)).toBeLessThan(1.5);
   });
 }
-
-for (const width of [600, 768, 900, 1023]) {
-  test(`keeps both slices in the stacked hero photo at ${width}px`, async ({ page }) => {
-    await open(page, width);
-    const shown = await page.locator('section.hero img').evaluate((img) => {
-      const el = img as HTMLImageElement;
-      const box = el.getBoundingClientRect();
-      const scale = Math.max(box.width / el.naturalWidth, box.height / el.naturalHeight);
-      return box.height / (el.naturalHeight * scale);
-    });
-    // The two slices and the glove span the middle two thirds of the picture.
-    expect(shown).toBeGreaterThanOrEqual(0.65);
-    const overlap = await page.evaluate(() => {
-      const hero = document.querySelector('section.hero')!.getBoundingClientRect();
-      const img = document.querySelector('section.hero img')!.getBoundingClientRect();
-      return img.bottom - hero.bottom;
-    });
-    expect(overlap, 'the photo stays inside the hero').toBeLessThanOrEqual(0);
-  });
-}

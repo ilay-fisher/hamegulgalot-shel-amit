@@ -1,0 +1,559 @@
+/**
+ * The hero's WebGL scene (DECISIONS D2, D19): one rolled slice, crumbs flying around it and a contact
+ * shadow on a transparent canvas. The stage duties (capped DPR, resize, pause off screen or in a
+ * hidden tab, context loss, disposal) are ported from ilay-fisher-portfolio `lib/glStage.ts`.
+ *
+ * Imported only through a dynamic import, so three.js stays out of the entry bundle. Getting ready is
+ * split into short tasks (textures, scene, shader compile, uploads) with the browser free in between,
+ * so the page stays responsive. It draws on demand: a frame is requested only while something moves. State is mirrored to `data-*` attributes
+ * of the container for the e2e tests.
+ */
+import {
+  Color,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  WebGLRenderer,
+  type BufferGeometry,
+  type Camera,
+  type Texture,
+} from 'three';
+import { createLogger } from '../lib/logger';
+import { isAtRest, SPRING_SOFT, springStep, type SpringState } from '../lib/spring';
+import { crumbCount, crumbPosition, layoutCrumbs } from './crumbs';
+import { buildSliceGeometry, THICKNESS } from './sliceGeometry';
+import { HALF_HEIGHT, HALF_WIDTH } from './spiral';
+import { cappedDpr, crumbScale, faceTextureWidth, scrollYaw, shadowHeight, shouldRun } from './stageLogic';
+import { doughTexture, faceColourTexture, faceRoughTexture, shadowTexture } from './textures';
+
+const log = createLogger('rollscene');
+
+const FOV = 26;
+/** Room left around the oval for the crumbs, in scene units. */
+const CRUMB_ROOM = 0.55;
+/** A shader compile that has not reported back by now is left to the first frame. */
+const COMPILE_TIMEOUT_MS = 4000;
+
+/** The part of `WebGLRenderer` the scene uses, so tests can pass a fake. */
+export interface RendererLike {
+  render(scene: Scene, camera: Camera): void;
+  setSize(width: number, height: number, updateStyle: boolean): void;
+  setPixelRatio(ratio: number): void;
+  dispose(): void;
+  forceContextLoss(): void;
+  /** Compiles the shaders without blocking, where the browser can. */
+  compileAsync?(scene: Scene, camera: Camera): Promise<unknown>;
+  /** Compiles the shaders, blocking. */
+  compile?(scene: Scene, camera: Camera): unknown;
+  /** Tells whether the browser can compile in parallel. */
+  extensions?: { has(name: string): boolean };
+  /** The programs compiled so far, to check that each one linked. */
+  info?: { programs: { program: WebGLProgram }[] | null };
+  getContext?(): WebGLRenderingContext | WebGL2RenderingContext;
+  /** Uploads one texture ahead of the first frame. */
+  initTexture?(texture: Texture): void;
+}
+
+/** Options for {@link createRollScene}. */
+export interface RollSceneOptions {
+  /** Element that sizes the canvas; the canvas is appended to it. */
+  container: HTMLElement;
+  /** Delay before the slice enters, so the words arrive first. */
+  enterDelayMs?: number;
+  /** The slice is on screen for the first time. */
+  onFirstFrame?: () => void;
+  /** Asked between the steps of getting ready: true abandons the scene. */
+  isCancelled?: () => boolean;
+  /** A shader did not compile or link: show the still. */
+  onShaderError?: () => void;
+  /** The browser dropped the context: show the still. */
+  onContextLost?: () => void;
+  /** Replaced in tests. Returns null when no context can be made. */
+  createRenderer?: (canvas: HTMLCanvasElement) => RendererLike | null;
+}
+
+/** A mounted scene. */
+export interface RollScene {
+  /** Scroll progress through the hero, 0 to 1. */
+  setScroll(progress: number): void;
+  /** Turns the idle rotation and the crumb drift on or off (the pause button). */
+  setIdle(on: boolean): void;
+  /** Called by the IntersectionObserver; public so tests can drive it. */
+  setInView(inView: boolean): void;
+  /** Releases every GPU object and removes the canvas. */
+  dispose(): void;
+}
+
+function defaultRenderer(canvas: HTMLCanvasElement): RendererLike | null {
+  // The context is requested here because three.js prints console errors when it fails to make one.
+  const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
+  if (!context) return null;
+  return new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+}
+
+/** Pushes the corners of a crumb in and out, keyed by position so shared corners stay joined. */
+function lumpy<T extends BufferGeometry>(geometry: T): T {
+  const at = geometry.getAttribute('position');
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+    const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
+    const f = 0.55 + 0.9 * (n - Math.floor(n));
+    at.setXYZ(i, x * f, y * f, z * f);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Gives the browser a turn between two pieces of work. */
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** The painted textures and the flag the context-loss listener raises. */
+interface Prepared {
+  faceMap: Texture;
+  roughMap: Texture;
+  doughMap: Texture;
+  shadowMap: Texture;
+}
+
+/**
+ * Builds and starts the scene. Resolves to null when WebGL2 cannot be used (show the still), when a
+ * shader does not link, when the context is lost while getting ready, or when the caller cancelled.
+ * Rejects, leaving no canvas behind, when a step throws.
+ */
+export async function createRollScene(opts: RollSceneOptions): Promise<RollScene | null> {
+  const { container } = opts;
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.opacity = '0';
+  let renderer: RendererLike | null = null;
+  try {
+    renderer = (opts.createRenderer ?? defaultRenderer)(canvas);
+  } catch (error) {
+    log.warn('renderer could not be created', error);
+  }
+  if (!renderer) return null;
+  container.appendChild(canvas);
+
+  const context = { lost: false };
+  const onLost = (event: Event) => {
+    event.preventDefault();
+    context.lost = true;
+    log.warn('context lost');
+    opts.onContextLost?.();
+  };
+  canvas.addEventListener('webglcontextlost', onLost);
+
+  const textures: Texture[] = [];
+  let release: (() => void) | null = null;
+  /** Releases whatever exists by now: the whole scene once it is mounted, else the parts. */
+  const abandon = () => {
+    canvas.removeEventListener('webglcontextlost', onLost);
+    if (release) release();
+    else {
+      for (const t of textures) t.dispose();
+      renderer.dispose();
+      // Asking a lost context to lose itself again only prints a warning.
+      if (!context.lost) renderer.forceContextLoss();
+      canvas.remove();
+    }
+    log.info('abandoned before the first frame');
+    return null;
+  };
+  const abandoned = () => context.lost || (opts.isCancelled?.() ?? false);
+
+  const prepare = async (): Promise<RollScene | null> => {
+    const faceWidth = faceTextureWidth(window.innerWidth);
+    const paint = async (make: () => Texture) => {
+      await breathe();
+      if (abandoned()) return false;
+      textures.push(make());
+      return true;
+    };
+    const painted =
+      (await paint(() => faceColourTexture(faceWidth))) &&
+      // Relief and shine need less detail than colour.
+      (await paint(() => faceRoughTexture(faceWidth / 2))) &&
+      (await paint(doughTexture)) &&
+      (await paint(shadowTexture));
+    if (!painted) return abandon();
+    await breathe();
+    if (abandoned()) return abandon();
+
+    const [faceMap, roughMap, doughMap, shadowMap] = textures as [Texture, Texture, Texture, Texture];
+    const stage = mount(opts, canvas, renderer, context, { faceMap, roughMap, doughMap, shadowMap });
+    release = stage.handle.dispose;
+
+    await breathe();
+    await stage.compile();
+    if (abandoned()) return abandon();
+    if (!linked(renderer)) {
+      log.warn('a shader program did not link');
+      opts.onShaderError?.();
+      return abandon();
+    }
+    for (const texture of textures) {
+      await breathe();
+      if (abandoned()) return abandon();
+      renderer.initTexture?.(texture);
+    }
+    await breathe();
+    if (abandoned()) return abandon();
+    stage.start();
+    return {
+      ...stage.handle,
+      dispose: () => {
+        canvas.removeEventListener('webglcontextlost', onLost);
+        stage.handle.dispose();
+      },
+    };
+  };
+
+  try {
+    return await prepare();
+  } catch (error) {
+    abandon();
+    throw error;
+  }
+}
+
+/** Whether every program compiled so far linked. A renderer that cannot say is trusted. */
+function linked(renderer: RendererLike): boolean {
+  const gl = renderer.getContext?.();
+  if (!gl) return true;
+  return (renderer.info?.programs ?? []).every((p) => gl.getProgramParameter(p.program, gl.LINK_STATUS));
+}
+
+function mount(
+  opts: RollSceneOptions,
+  canvas: HTMLCanvasElement,
+  renderer: RendererLike,
+  context: { lost: boolean },
+  { faceMap, roughMap, doughMap, shadowMap }: Prepared,
+) {
+  const { container } = opts;
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(FOV, 1, 0.1, 80);
+
+  // Soft, nearly white light: warmer light turns the ivory cream tan.
+  scene.add(new HemisphereLight(0xffffff, 0xd6ccbc, 1.5));
+  const key = new DirectionalLight(0xfff7ec, 1.4);
+  key.position.set(-4, 5, 6);
+  const fill = new DirectionalLight(0xffffff, 0.45);
+  fill.position.set(3, 1, 6);
+  const rim = new DirectionalLight(0xfff4e6, 0.45);
+  rim.position.set(5, 2, -2);
+  scene.add(key, fill, rim);
+
+  const sliceGeometry = buildSliceGeometry();
+  const faceMaterial = new MeshStandardMaterial({
+    map: faceMap,
+    roughnessMap: roughMap,
+    bumpMap: roughMap,
+    bumpScale: 3,
+    roughness: 0.92,
+    // Part of the face's colour is its own, so the cream stays pale however the slice is turned.
+    emissive: 0xffffff,
+    emissiveMap: faceMap,
+    emissiveIntensity: 0.44,
+  });
+  faceMaterial.color.setScalar(0.62);
+  const doughMaterial = new MeshStandardMaterial({ map: doughMap, bumpMap: doughMap, bumpScale: 4, roughness: 0.98 });
+  const slice = new Mesh(sliceGeometry, [faceMaterial, doughMaterial]);
+  const roll = new Group();
+  roll.add(slice);
+  scene.add(roll);
+
+  const crumbs = layoutCrumbs(crumbCount(window.innerWidth));
+  const grow = crumbScale(window.innerWidth);
+  const crumbGeometry = lumpy(new IcosahedronGeometry(1, 0));
+  const crumbMaterial = new MeshStandardMaterial({ roughness: 1, flatShading: true });
+  const cloud = new InstancedMesh(crumbGeometry, crumbMaterial, crumbs.length);
+  cloud.frustumCulled = false;
+  const dark = new Color('#2b1613');
+  const cream = new Color('#efe2c8');
+  crumbs.forEach((c, i) => cloud.setColorAt(i, c.cream ? cream : dark));
+  scene.add(cloud);
+
+  const shadowGeometry = new PlaneGeometry(1, 1);
+  const shadowMaterial = new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false });
+  const shadow = new Mesh(shadowGeometry, shadowMaterial);
+  shadow.rotation.x = -Math.PI / 2;
+  scene.add(shadow);
+
+  let started = false;
+  let disposed = false;
+  let inView = true;
+  let tabVisible = !document.hidden;
+  let idle = true;
+  let changed = true;
+  let drawn = false;
+  let raf = 0;
+  let last: number | null = null;
+  let frame = 0;
+  let clock = 0;
+  let waited = 0;
+  let scroll = 0;
+  let tilt = 0.5;
+  let viewHalfWidth = 3;
+  let viewHalfHeight = 3;
+  let entrance: SpringState = { x: 0, v: 0 };
+  let pointerX: SpringState = { x: 0, v: 0 };
+  let pointerY: SpringState = { x: 0, v: 0 };
+  /** How much the crumbs give way to the pointer, 0 to 1. */
+  let push: SpringState = { x: 0, v: 0 };
+  const pointer = { x: 0, y: 0, active: false };
+  const dummy = new Object3D();
+
+  // While paused the pointer springs are frozen, so they never ask for a frame.
+  const pointerAtRest = () =>
+    !idle ||
+    (isAtRest(pointerX, pointer.x, 0.002) &&
+      isAtRest(pointerY, pointer.y, 0.002) &&
+      isAtRest(push, pointer.active ? 1 : 0, 0.002));
+  const entered = () => entrance.x === 1 && entrance.v === 0;
+
+  function draw(dt: number): void {
+    if (idle) clock += dt;
+    if (!entered()) {
+      waited += dt * 1000;
+      if (waited >= (opts.enterDelayMs ?? 0)) entrance = springStep(entrance, 1, dt, SPRING_SOFT);
+      if (isAtRest(entrance, 1, 0.002)) entrance = { x: 1, v: 0 };
+    }
+    if (idle) {
+      pointerX = springStep(pointerX, pointer.x, dt, SPRING_SOFT);
+      pointerY = springStep(pointerY, pointer.y, dt, SPRING_SOFT);
+      push = springStep(push, pointer.active ? 1 : 0, dt, SPRING_SOFT);
+    }
+
+    const e = entrance.x;
+    const away = 1 - e;
+    // Two slow waves: the idle turn, and a smaller nod at another pace.
+    const idleYaw = 0.2 * Math.sin(clock * 0.5);
+    const turned = scrollYaw(scroll);
+    const lean = 0.14 * pointerX.x;
+    // At rest a three-quarter view, so the dark side wall shows how thick the slice is.
+    roll.rotation.set(
+      0.36 - 0.2 * scroll + 0.04 * Math.sin(clock * 0.37) - 0.1 * pointerY.x,
+      -0.62 + idleYaw + turned + lean - 0.3 * away,
+      tilt + 0.16 * scroll - 0.55 * away,
+    );
+    roll.position.y = 0.07 * Math.sin(clock * 0.8) - 0.9 * away;
+    roll.scale.setScalar(0.84 + 0.16 * e);
+
+    // Pointer position on the plane of the slice, for the crumbs to move away from.
+    const px = pointerX.x * viewHalfWidth;
+    const py = pointerY.x * viewHalfHeight;
+    const cos = Math.cos(tilt);
+    const sin = Math.sin(tilt);
+    crumbs.forEach((c, i) => {
+      const p = crumbPosition(c, clock, scroll * 0.9 - away * 0.8);
+      let x = p.x * cos - p.y * sin;
+      let y = p.x * sin + p.y * cos;
+      const d = Math.hypot(x - px, y - py);
+      if (d < 1 && d > 0.001) {
+        const away = ((1 - d) * 0.45 * push.x) / d;
+        x += (x - px) * away;
+        y += (y - py) * away;
+      }
+      dummy.position.set(x + pointerX.x * p.z * 0.12, y + pointerY.x * p.z * 0.12, p.z);
+      dummy.rotation.set(c.phase + clock * c.speed * 5, c.phase * 2 + clock * c.speed * 3, 0);
+      // A crumb shrinks away before it reaches the edge of the canvas, so none is ever cut in half.
+      const edge = Math.max(Math.abs(x) / viewHalfWidth, Math.abs(y - 0.1) / viewHalfHeight);
+      const inside = Math.min(1, Math.max(0, (0.96 - edge) / 0.1));
+      dummy.scale
+        .set(c.size * (1 + 0.5 * Math.sin(c.phase)), c.size * (0.7 + 0.25 * Math.cos(c.phase * 3)), c.size * 0.8)
+        .multiplyScalar(e * inside * grow);
+      dummy.updateMatrix();
+      cloud.setMatrixAt(i, dummy.matrix);
+    });
+    cloud.instanceMatrix.needsUpdate = true;
+
+    const lowest = Math.abs(Math.sin(tilt)) * HALF_WIDTH + Math.cos(tilt) * HALF_HEIGHT + THICKNESS * 0.2;
+    shadow.position.set(0.15, shadowHeight(lowest, viewHalfHeight), -0.1);
+    shadow.scale.set(HALF_WIDTH * 2 * (0.82 - roll.position.y * 0.3), 1.9, 1);
+    shadowMaterial.opacity = e;
+
+    canvas.style.opacity = String(Math.min(1, Math.max(0, e * 1.8)));
+    renderer.render(scene, camera);
+    frame += 1;
+    container.dataset.frame = String(frame);
+    container.dataset.rollIdle = idleYaw.toFixed(4);
+    container.dataset.rollScroll = turned.toFixed(3);
+    container.dataset.rollPointer = lean.toFixed(3);
+    if (!drawn && e * 1.8 >= 1) {
+      drawn = true;
+      opts.onFirstFrame?.();
+    }
+  }
+
+  const dirty = () => idle || changed || !entered() || !pointerAtRest();
+  const wanted = () =>
+    started && !context.lost && shouldRun({ disposed, inView, tabVisible, dirty: dirty() });
+
+  function tick(t: number): void {
+    raf = 0;
+    if (!wanted()) return sync();
+    // The clamp keeps a restored tab from jumping.
+    const dt = last === null ? 1 / 60 : Math.min((t - last) / 1000, 1 / 20);
+    last = t;
+    changed = false;
+    draw(dt);
+    sync();
+  }
+
+  function sync(): void {
+    if (wanted()) {
+      if (!raf) raf = requestAnimationFrame(tick);
+    } else {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      last = null;
+    }
+    container.dataset.loop = raf ? 'running' : 'stopped';
+  }
+
+  const invalidate = () => {
+    changed = true;
+    sync();
+  };
+
+  function resize(): void {
+    const width = container.clientWidth || 1;
+    const height = container.clientHeight || 1;
+    const aspect = width / height;
+    // A wide box gets a flatter slice, a tall one a steeper slice, so it stays large in both.
+    tilt = aspect > 1.45 ? 0.2 : aspect > 1 ? 0.34 : 0.52;
+    const a = HALF_WIDTH + CRUMB_ROOM * 0.7;
+    const b = HALF_HEIGHT + CRUMB_ROOM + THICKNESS * 0.18;
+    const needX = Math.hypot(a * Math.cos(tilt), b * Math.sin(tilt));
+    const needY = Math.hypot(a * Math.sin(tilt), b * Math.cos(tilt)) + 0.2;
+    const half = Math.tan((FOV * Math.PI) / 360);
+    const distance = Math.max(needY / half, needX / (half * aspect));
+    viewHalfHeight = distance * half;
+    viewHalfWidth = viewHalfHeight * aspect;
+    camera.aspect = aspect;
+    camera.position.set(0, distance * 0.2, distance * 0.98);
+    camera.lookAt(0, -0.1, 0);
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(cappedDpr(window.devicePixelRatio));
+    renderer.setSize(width, height, false);
+    log.debug('resize', { width, height });
+    invalidate();
+  }
+
+  // Only a mouse over the visual itself, and only while the motion plays.
+  const onPointer = (event: PointerEvent) => {
+    if (!idle || event.pointerType === 'touch') return;
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const clamp = (v: number) => Math.min(1, Math.max(-1, v));
+    pointer.x = clamp(((event.clientX - box.left) / box.width) * 2 - 1);
+    pointer.y = clamp(1 - ((event.clientY - box.top) / box.height) * 2);
+    pointer.active = true;
+    sync();
+  };
+  const releasePointer = () => {
+    pointer.x = 0;
+    pointer.y = 0;
+    pointer.active = false;
+    sync();
+  };
+  const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
+  if (finePointer) {
+    container.addEventListener('pointermove', onPointer, { passive: true });
+    container.addEventListener('pointerleave', releasePointer);
+  }
+
+  const onVisibility = () => {
+    tabVisible = !document.hidden;
+    sync();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
+  // A lost context draws nothing more; the caller swaps in the still.
+  canvas.addEventListener('webglcontextlost', sync);
+
+  const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
+  sizes?.observe(container);
+  const visibility =
+    typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver((entries) => {
+          inView = entries[entries.length - 1]?.isIntersecting ?? inView;
+          sync();
+        });
+  visibility?.observe(container);
+
+  container.dataset.crumbs = String(crumbs.length);
+  resize();
+
+  const compile = async () => {
+    // Without the extension three.js warns, and compileAsync would not be any less blocking.
+    const parallel = renderer.extensions?.has('KHR_parallel_shader_compile') ?? true;
+    if (!parallel || !renderer.compileAsync) {
+      renderer.compile?.(scene, camera);
+      return;
+    }
+    const timeout = new Promise((resolve) => setTimeout(resolve, COMPILE_TIMEOUT_MS));
+    try {
+      await Promise.race([renderer.compileAsync(scene, camera), timeout]);
+    } catch (error) {
+      log.warn('shaders could not be compiled ahead', error);
+    }
+  };
+
+  const start = () => {
+    started = true;
+    log.info('scene ready', { crumbs: crumbs.length });
+    sync();
+  };
+
+  const handle: RollScene = {
+    setScroll(progress) {
+      if (progress === scroll) return;
+      scroll = progress;
+      invalidate();
+    },
+    setIdle(on) {
+      idle = on;
+      if (!on) releasePointer();
+      log.info(on ? 'idle motion on' : 'idle motion paused');
+      sync();
+    },
+    setInView(next) {
+      inView = next;
+      sync();
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      sync();
+      sizes?.disconnect();
+      visibility?.disconnect();
+      container.removeEventListener('pointermove', onPointer);
+      container.removeEventListener('pointerleave', releasePointer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('webglcontextlost', sync);
+      for (const g of [sliceGeometry, crumbGeometry, shadowGeometry]) g.dispose();
+      for (const m of [faceMaterial, doughMaterial, crumbMaterial, shadowMaterial]) m.dispose();
+      for (const t of [faceMap, roughMap, doughMap, shadowMap]) t.dispose();
+      cloud.dispose();
+      renderer.dispose();
+      // Asking a lost context to lose itself again only prints a warning.
+      if (!context.lost) renderer.forceContextLoss();
+      canvas.remove();
+      log.info('disposed');
+    },
+  };
+
+  return { handle, compile, start };
+}

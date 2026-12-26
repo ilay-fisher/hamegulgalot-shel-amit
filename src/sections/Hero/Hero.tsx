@@ -8,6 +8,32 @@ import { copy } from '../../content/copy';
 import { HeroVisual } from './HeroVisual';
 import './Hero.css';
 
+/**
+ * The fact line, word for word, as a list (D23): one line with "·" between the facts where all three
+ * fit, else stacked with no separators. The switch is a container query in Hero.css; the separators
+ * stay in the markup, hidden from screen readers, so the text reads as written.
+ */
+function FactLine({ text }: { text: string }) {
+  return (
+    <div className="hero__factline">
+      {/* Safari drops the list meaning of a list without markers unless the role is stated. */}
+      {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+      <ul className="hero__facts-line" role="list">
+        {text.split(' · ').map((item, i) => (
+          <li key={item}>
+            {i > 0 && (
+              <span className="hero__sep" aria-hidden="true">
+                {' · '}
+              </span>
+            )}
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The hero section. */
 export function Hero() {
   return (
@@ -17,7 +43,7 @@ export function Hero() {
           <div className="hero__text span-5">
             <h1>{copy.hero.h1}</h1>
             <p className="hero__lead">{copy.hero.lead}</p>
-            <p className="hero__facts-line">{copy.hero.facts}</p>
+            <FactLine text={copy.hero.facts} />
             <div className="btn-row">
               <WhatsAppCta placement="hero" label={copy.hero.cta} />
               <a className="link" href="#process">
