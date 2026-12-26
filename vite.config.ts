@@ -16,7 +16,12 @@ export default defineConfig(({ mode }) => {
     // Two HTML pages and no single-page fallback: an unknown path is a 404, not the home page.
     appType: 'mpa',
     plugins: [react(), sitePlugin(normalizeSiteUrl(env.VITE_SITE_URL))],
-    build: { rollupOptions: { input: { main: 'index.html', notFound: '404.html' } } },
+    build: {
+      // One stylesheet for both pages: one render-blocking request, and no chunk adds a second copy at
+      // run time, which would put the kit after the sections' rules.
+      cssCodeSplit: false,
+      rollupOptions: { input: { main: 'index.html', notFound: '404.html' } },
+    },
     server: { strictPort: true },
     preview: { strictPort: true },
     test: {

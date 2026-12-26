@@ -1,14 +1,16 @@
 /** Entry point of 404.html: the same shell, fonts and styles as the home page around one section. */
+// Stylesheets first, in cascade order: the kit, fonts, tokens, project rules, then each component's own.
+import './styles/kit.css';
 import '@fontsource-variable/assistant';
 import '@fontsource-variable/frank-ruhl-libre';
+import './styles/tokens.css';
+import './styles/global.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Shell } from './components/Shell/Shell';
 import { createLogger } from './lib/logger';
 import { SmoothScroll } from './lib/smoothScroll';
 import { NotFound } from './sections/NotFound/NotFound';
-import './styles/tokens.css';
-import './styles/global.css';
 
 const log = createLogger('not-found');
 const root = document.getElementById('root');

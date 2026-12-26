@@ -402,9 +402,72 @@ test('stacks the glove picture under the words below 1024px, with no empty band'
       };
     });
     expect(r.below, `${width}px`).toBeGreaterThanOrEqual(24);
-    expect(r.short, `${width}px picture spans the words' width`).toBeLessThan(1);
+    // Upright: the picture spans the words. Landscape is sized by the screen (next test).
+    if (height >= width) expect(r.short, `${width}px picture spans the words' width`).toBeLessThan(1);
   }
 });
+
+test('keeps the stacked glove picture within one landscape screen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const [width, height] of [
+    [640, 480],
+    [844, 390],
+    [900, 600],
+    [900, 800],
+    [1023, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await walk(page);
+    await page.locator('#trust .trust__picture img').evaluate((el) => el.scrollIntoView());
+    const r = await page.evaluate(() => {
+      const img = document.querySelector('#trust .trust__picture img')!.getBoundingClientRect();
+      const header = document.querySelector('header')!.getBoundingClientRect().height;
+      const bar = document.querySelector('.actionbar')?.getBoundingClientRect().height ?? 0;
+      return { height: img.height, width: img.width, room: window.innerHeight - header - bar };
+    });
+    expect(r.height, `${width}x${height}`).toBeLessThanOrEqual(r.room + 0.5);
+    // Not shrunk to a thumbnail, and still the whole square.
+    expect(r.height, `${width}x${height}`).toBeGreaterThan(r.room * 0.7);
+    expect(r.width, `${width}x${height}`).toBeCloseTo(r.height, 0);
+  }
+});
+
+for (const [width, height] of [
+  [1366, 768],
+  [1440, 760],
+  [1440, 800],
+  [1536, 730],
+  [1440, 721],
+  [900, 600],
+] as const) {
+  test(`shows the box pictures whole after scrolling to them at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await walk(page);
+    await page.evaluate(() => document.getElementById('boxes')!.scrollIntoView());
+    const r = await page.evaluate(() => {
+      const frames = [...document.querySelectorAll('#boxes .boxes__frame')].map((f) =>
+        f.getBoundingClientRect(),
+      );
+      const header = document.querySelector('header')!.getBoundingClientRect().bottom;
+      const bar = document.querySelector<HTMLElement>('.actionbar');
+      return {
+        top: Math.min(...frames.map((f) => f.top)) - header,
+        bottom:
+          (bar?.offsetHeight ? bar.getBoundingClientRect().top : window.innerHeight) -
+          Math.max(...frames.map((f) => f.bottom)),
+        smallest: Math.min(...frames.map((f) => Math.min(f.width, f.height))),
+      };
+    });
+    expect(r.top, 'under the header').toBeGreaterThanOrEqual(-0.5);
+    expect(r.bottom, 'above the fold or the action bar').toBeGreaterThanOrEqual(-0.5);
+    expect(r.smallest).toBeGreaterThan(120);
+  });
+}
 
 test('keeps the top of the boxes-1 crop, where the top tub is, between 640 and 899px', async ({
   page,

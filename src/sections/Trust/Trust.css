@@ -54,6 +54,14 @@ main > section#trust { height: auto; min-height: 0; }
 @media (min-width: 1024px) {
   #trust .trust { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-8); }
 }
+/* Stacked in landscape: the square picture is never taller than the screen below the header (and above
+   the action bar). Upright screens keep the full width. */
+@media (max-width: 1023px) and (orientation: landscape) {
+  #trust .trust__picture {
+    justify-self: center;
+    width: min(100%, calc(100svh - var(--nav) - var(--bar, 0px) - var(--s-5)));
+  }
+}
 /* A short desktop screen: the section is as tall as its content, and the content fits under the header
    after a nav jump. The promises tighten and the square picture is never taller than the room left. */
 @media (min-width: 1024px) and (max-height: 720px) {

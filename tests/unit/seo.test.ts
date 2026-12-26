@@ -10,7 +10,12 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { copy } from '../../src/content/copy';
-import { normalizeSiteUrl, robotsTxt, sitemapXml } from '../../src/lib/siteMeta';
+import {
+  assertSiteUrlMatchesBase,
+  normalizeSiteUrl,
+  robotsTxt,
+  sitemapXml,
+} from '../../src/lib/siteMeta';
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -32,6 +37,40 @@ describe('siteMeta', () => {
 
   it('lists the one page in the sitemap', () => {
     expect(sitemapXml(SITE).match(/<loc>[^<]*<\/loc>/g)).toEqual([`<loc>${SITE}</loc>`]);
+  });
+});
+
+describe('site address and base path', () => {
+  const check = (raw: string | undefined, base: string) => () =>
+    assertSiteUrlMatchesBase(normalizeSiteUrl(raw), base);
+
+  it('accepts an address whose path is the base', () => {
+    expect(check(SITE, BASE)).not.toThrow();
+    expect(check('https://example.test', '/')).not.toThrow();
+    expect(check('https://example.test/%D7%90/', '/א/')).not.toThrow();
+  });
+
+  it('ignores trailing slashes on either side', () => {
+    expect(check(SITE.slice(0, -1), BASE)).not.toThrow();
+    expect(check(SITE, BASE.slice(0, -1))).not.toThrow();
+    expect(check('https://example.test/', '/')).not.toThrow();
+  });
+
+  it('stops when the address lacks the subfolder, saying what to set', () => {
+    expect(check('https://example.test/', BASE)).toThrow(
+      `Set VITE_SITE_URL=https://example.test${BASE} or VITE_BASE=/`,
+    );
+  });
+
+  it('stops when the base lacks the subfolder of the address', () => {
+    expect(check(SITE, '/')).toThrow(`or VITE_BASE=${BASE}`);
+    expect(check('https://example.test/other/', BASE)).toThrow(/VITE_SITE_URL.*VITE_BASE/s);
+  });
+
+  it('has nothing to compare without an address, or with a relative or full-URL base', () => {
+    for (const raw of [undefined, '', '  ']) expect(check(raw, BASE)).not.toThrow();
+    expect(check(SITE, './')).not.toThrow();
+    expect(check(SITE, 'https://cdn.example.test/assets/')).not.toThrow();
   });
 });
 
@@ -95,6 +134,23 @@ describe.each([
     expect(urls.filter((u) => !u.startsWith(BASE))).toEqual([]);
   });
 
+  it('gives each page one minified stylesheet, in cascade order: kit, tokens, sections', () => {
+    for (const page of [html, notFound]) {
+      const links = [...page.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)];
+      expect(links).toHaveLength(1);
+      const css = readFileSync(join(out, links[0]![1]!.slice(BASE.length)), 'utf8');
+      const at = ['--head-gap', '--p-bg:#f4efe5', '#boxes .boxes'].map((mark) => css.indexOf(mark));
+      expect(at[0]).toBeGreaterThanOrEqual(0);
+      expect(at[1]).toBeGreaterThan(at[0]!);
+      expect(at[2]).toBeGreaterThan(at[1]!);
+      expect(css.split('\n').length).toBeLessThan(5); // minified
+    }
+    // A second stylesheet in a chunk would be added again at run time, after the sections' rules.
+    // system.css is the untouched public/ copy of the kit, which no page links.
+    const sheets = readdirSync(join(out, 'assets')).filter((f) => /\.css$/.test(f) && f !== 'system.css');
+    expect(sheets).toHaveLength(1);
+  });
+
   it('carries the social tags with a 1200x630 image', () => {
     const image = siteUrl ? `${siteUrl}og.jpg` : `${BASE}og.jpg`;
     for (const tag of [
@@ -149,4 +205,29 @@ describe.each([
     expect(notFound).not.toContain('rel="canonical"');
     expect(notFound).not.toContain('ld+json');
   });
+});
+
+const viteBuild = (env: Record<string, string>) => {
+  const out = mkdtempSync(join(tmpdir(), 'megulgalot-dist-'));
+  try {
+    execFileSync(
+      process.execPath,
+      ['node_modules/vite/bin/vite.js', 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'],
+      { env: { ...process.env, NODE_ENV: 'production', ...env }, stdio: 'pipe' },
+    );
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+};
+
+describe('a build whose site address and base disagree', () => {
+  it('stops and says what to set', () => {
+    expect(() => viteBuild({ VITE_BASE: BASE, VITE_SITE_URL: 'https://example.test/' })).toThrow(
+      /Set VITE_SITE_URL=https:\/\/example\.test\/hamegulgalot-shel-amit\/ or VITE_BASE=\//,
+    );
+  }, 60_000);
+
+  it('still builds with no site address', () => {
+    expect(() => viteBuild({ VITE_BASE: BASE, VITE_SITE_URL: '' })).not.toThrow();
+  }, 60_000);
 });

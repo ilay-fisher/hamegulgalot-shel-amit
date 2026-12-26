@@ -19,6 +19,23 @@ export function normalizeSiteUrl(raw: string | undefined): string | undefined {
   return value.endsWith('/') ? value : `${value}/`;
 }
 
+/**
+ * The site address and the base path describe the same place: the address's path is the base. Throws,
+ * saying what to set, when they differ. Nothing to compare without an address, or with a base that is
+ * not a path ("./" or a full URL).
+ */
+export function assertSiteUrlMatchesBase(siteUrl: string | undefined, base: string): void {
+  if (!siteUrl || !base.startsWith('/')) return;
+  const url = new URL(siteUrl);
+  const slashed = (path: string) => (path.endsWith('/') ? path : `${path}/`);
+  const sitePath = slashed(url.pathname);
+  if (decodeURI(sitePath) === decodeURI(slashed(base))) return;
+  throw new Error(
+    `VITE_SITE_URL ("${siteUrl}") and VITE_BASE ("${base}") disagree: the path of the site address ` +
+      `must be the base path. Set VITE_SITE_URL=${url.origin}${slashed(base)} or VITE_BASE=${sitePath}`,
+  );
+}
+
 const meta = (key: 'name' | 'property', name: string, content: string): HtmlTagDescriptor => ({
   tag: 'meta',
   attrs: { [key]: name, content },

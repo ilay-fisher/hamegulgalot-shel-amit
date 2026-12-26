@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { headTags, robotsTxt, sitemapXml } from '../lib/siteMeta.ts';
+import { assertSiteUrlMatchesBase, headTags, robotsTxt, sitemapXml } from '../lib/siteMeta.ts';
 
 /** `siteUrl` is the normalised VITE_SITE_URL. */
 export function sitePlugin(siteUrl: string | undefined): Plugin {
@@ -15,6 +15,8 @@ export function sitePlugin(siteUrl: string | undefined): Plugin {
     name: 'site-meta',
     configResolved(config) {
       base = config.base;
+      // Only a build writes the address into files; dev, preview and unit tests are left alone.
+      if (config.command === 'build') assertSiteUrlMatchesBase(siteUrl, base);
     },
     transformIndexHtml(_html, ctx) {
       if (ctx.path.endsWith('404.html')) return;

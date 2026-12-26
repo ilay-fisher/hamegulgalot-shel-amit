@@ -1,13 +1,15 @@
 /** Entry point: self-hosted Hebrew fonts, global styles, smooth scroll around the page. */
+// Stylesheets first, in cascade order: the kit, fonts, tokens, project rules, then each component's own.
+import './styles/kit.css';
 import '@fontsource-variable/assistant';
 import '@fontsource-variable/frank-ruhl-libre';
+import './styles/tokens.css';
+import './styles/global.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { createLogger } from './lib/logger';
 import { SmoothScroll } from './lib/smoothScroll';
-import './styles/tokens.css';
-import './styles/global.css';
 
 const log = createLogger('app');
 const root = document.getElementById('root');
