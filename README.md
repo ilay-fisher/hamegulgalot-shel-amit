@@ -36,7 +36,16 @@ The design system (palette, type, hero, motion) is described in `docs/DESIGN.md`
 GitHub Pages, static build. Set `VITE_BASE=/hamegulgalot-shel-amit/` for the Pages build and
 `VITE_SITE_URL` to the public address of the home page (with its path). Without `VITE_SITE_URL` the
 build omits the canonical URL, `og:url` and the sitemap, and the social image URL has no domain, which
-most link previews cannot use. Deployment needs the owner's approval.
+most link previews cannot use. The build stops if the path of `VITE_SITE_URL` is not `VITE_BASE`.
+
+`npm run preview` needs the same `VITE_BASE` as the build it serves, or the subfolder build's files are
+not found:
+```bash
+VITE_BASE=/hamegulgalot-shel-amit/ npm run build
+VITE_BASE=/hamegulgalot-shel-amit/ npm run preview
+```
+
+Deployment needs the owner's approval.
 
 ## Folder map
 ```
