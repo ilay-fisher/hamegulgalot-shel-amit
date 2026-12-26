@@ -128,25 +128,27 @@ describe.each([
       ...[html, notFound].flatMap((page) =>
         [...page.matchAll(/(?:href|src|content)="(\/[^"]*)"/g)].map((m) => m[1]!),
       ),
-      ...[...css, html, notFound].flatMap((sheet) =>
-        [...sheet.matchAll(/url\(["']?(\/[^)"']*)/g)].map((m) => m[1]!),
-      ),
+      ...css.flatMap((sheet) => [...sheet.matchAll(/url\(["']?(\/[^)"']*)/g)].map((m) => m[1]!)),
     ];
     expect(urls.length).toBeGreaterThan(5);
     expect(urls.filter((u) => !u.startsWith(BASE))).toEqual([]);
   });
 
-  it('puts the styles in each page, the kit first, so no stylesheet blocks the first paint', () => {
+  it('gives each page one minified stylesheet, in cascade order: kit, tokens, sections', () => {
     for (const page of [html, notFound]) {
-      expect(page).not.toMatch(/<link[^>]*rel="stylesheet"/);
-      const css = [...page.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]!).join('');
-      // Cascade order: the kit's palette, then the project's tokens that override it.
-      const kit = css.indexOf('--head-gap');
-      const tokens = css.indexOf('--p-bg:#f4efe5');
-      expect(kit).toBeGreaterThanOrEqual(0);
-      expect(tokens).toBeGreaterThan(kit);
-      expect(css).not.toContain('/*');
+      const links = [...page.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)];
+      expect(links).toHaveLength(1);
+      const css = readFileSync(join(out, links[0]![1]!.slice(BASE.length)), 'utf8');
+      const at = ['--head-gap', '--p-bg:#f4efe5', '#boxes .boxes'].map((mark) => css.indexOf(mark));
+      expect(at[0]).toBeGreaterThanOrEqual(0);
+      expect(at[1]).toBeGreaterThan(at[0]!);
+      expect(at[2]).toBeGreaterThan(at[1]!);
+      expect(css.split('\n').length).toBeLessThan(5); // minified
     }
+    // A second stylesheet in a chunk would be added again at run time, after the sections' rules.
+    // system.css is the untouched public/ copy of the kit, which no page links.
+    const sheets = readdirSync(join(out, 'assets')).filter((f) => /\.css$/.test(f) && f !== 'system.css');
+    expect(sheets).toHaveLength(1);
   });
 
   it('carries the social tags with a 1200x630 image', () => {
