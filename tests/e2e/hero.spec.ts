@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { copy } from '../../src/content/copy';
+import { expectScrolledTo } from './helpers';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 
@@ -108,6 +109,74 @@ for (const [width, height] of [[320, 640], [375, 667]] as const) {
     // And the tighter rows never push the headline under the fixed header.
     const header = (await page.locator('header').first().boundingBox())!;
     expect((await page.locator('h1').boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
+  });
+}
+
+// A phone on its side: the hero holds everything it shows, so nothing paints over the next section.
+for (const [width, height] of [[844, 390], [740, 360], [932, 430], [667, 375]] as const) {
+  for (const mode of ['3D', 'still', 'reduced motion'] as const) {
+    const tag = mode === '3D' ? '@gl-heavy ' : '';
+    test(`${tag}keeps the visual, words and button inside the hero at ${width}x${height}, ${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      if (mode === 'still') await noWebGL(page);
+      if (mode === 'reduced motion') await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page);
+      const visual = page.locator('[data-hero-visual]');
+      await expect(visual).toHaveAttribute('data-hero-visual', mode === '3D' ? 'scene' : 'still', { timeout: 30_000 });
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+      const found = await page.evaluate(() => {
+        const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        const bar = document.querySelector('.actionbar')!;
+        const ceiling = box('header').bottom;
+        const floor = getComputedStyle(bar).display === 'none' ? window.innerHeight : bar.getBoundingClientRect().top;
+        const parts = ['h1', '.hero__lead', '.hero__factline', '.hero__text .btn', '.hero__text .link', '[data-hero-visual]'];
+        const v = box('[data-hero-visual]');
+        return {
+          outside: parts.filter((s) => box(s).top < ceiling - 1 || box(s).bottom > floor + 1),
+          // Words and picture side by side, never on top of each other.
+          covered: parts.slice(0, -1).filter((s) => {
+            const r = box(s);
+            return Math.min(r.right, v.right) - Math.max(r.left, v.left) > 1 && Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) > 1;
+          }),
+          size: Math.min(v.width, v.height),
+          // The still, its crumbs and its shadow are all inside the box they are drawn in.
+          cut: [...document.querySelectorAll('[data-hero-visual] :is(img, canvas, button)')].filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.top < v.top - 1 || r.bottom > v.bottom + 1 || r.left < v.left - 1 || r.right > v.right + 1;
+          }).length,
+        };
+      });
+      expect(found.outside).toEqual([]);
+      expect(found.covered).toEqual([]);
+      expect(found.cut).toBe(0);
+      expect(found.size).toBeGreaterThanOrEqual(150);
+
+      await page.locator('header nav a[href="#process"]').click();
+      await expectScrolledTo(page, 'process');
+      const past = await page.evaluate(() => {
+        const header = document.querySelector('header')!.getBoundingClientRect().bottom;
+        return Math.max(
+          ...['.hero__frame', '[data-hero-visual]', '.hero__text .btn-row'].map((s) => document.querySelector(s)!.getBoundingClientRect().bottom - header),
+        );
+      });
+      expect(past, 'hero content below the header over the process section').toBeLessThanOrEqual(1);
+    });
+  }
+}
+
+// The button and the text link never crowd each other: 16px apart in a row, or stacked as on a phone.
+for (const width of [480, 560, 600, 640, 767]) {
+  test(`keeps the hero button and link apart at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await noWebGL(page);
+    await open(page);
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+    const button = (await page.locator('.hero__text .btn').boundingBox())!;
+    const link = (await page.locator('.hero__text .link').boundingBox())!;
+    const sameRow = link.y < button.y + button.height && button.y < link.y + link.height;
+    // Right to left: the link is on the button's left, or under it.
+    if (sameRow) expect(button.x - (link.x + link.width)).toBeGreaterThanOrEqual(16);
+    else expect(link.y - (button.y + button.height)).toBeGreaterThanOrEqual(4);
   });
 }
 
