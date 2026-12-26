@@ -124,8 +124,15 @@ test('shares the header edges and never overflows sideways', async ({ page }) =>
           Math.round(Math.max(...boxes.map((r) => r.right))),
         ];
       };
-      // The header's visible content (not its box): the brand, the links and the button.
-      const header = extremes([...document.querySelectorAll('header a:not(.skip-link)')]);
+      // The header's content box: at 600-900px its links group at the start edge, so the visible
+      // links no longer reach the end edge (header.spec.ts checks where they sit).
+      const bar = document.querySelector('header .wrap')!;
+      const style = getComputedStyle(bar);
+      const rect = bar.getBoundingClientRect();
+      const header = [
+        Math.round(rect.left + parseFloat(style.paddingLeft)),
+        Math.round(rect.right - parseFloat(style.paddingRight)),
+      ];
       return {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         header,

@@ -32,6 +32,8 @@
   --display-tracking: 0em;
   --display-tracking-xl: 0em;
   --ly-scale: 1;
+  /* The one lead size of Trust, Boxes and Closing. */
+  --lead-size: clamp(20px, 1vw + 16px, 28px);
 
   /* motion: the two shared springs, plus plain eases for colour and opacity */
   --spring-soft: linear(0, 0.042, 0.146, 0.284, 0.434, 0.579, 0.711, 0.823, 0.912, 0.98, 1.027, 1.056, 1.072, 1.077, 1.074, 1.066, 1.056, 1.044, 1.033, 1.023, 1.014, 1.007, 1.002, 0.998, 0.996, 0.995, 0.994, 1);

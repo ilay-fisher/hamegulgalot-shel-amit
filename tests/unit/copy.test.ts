@@ -38,5 +38,8 @@ describe('copy.ts matches docs/COPY.md', () => {
     expect(html).toContain(`<title>${copy.meta.title}</title>`);
     expect(html).toContain(`content="${copy.meta.description}"`);
     expect(html).toContain('<html lang="he" dir="rtl"');
+    const notFound = readFileSync(join(process.cwd(), '404.html'), 'utf8');
+    expect(notFound).toContain(`<title>${copy.notFound.title}</title>`);
+    expect(notFound).toContain('<html lang="he" dir="rtl"');
   });
 });

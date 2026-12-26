@@ -19,6 +19,12 @@ npm run ci
 
 The e2e suite serves the build on `E2E_PORT` (default 4173).
 
+## Head, icons and search files
+The build writes `robots.txt` and, when `VITE_SITE_URL` is set, `sitemap.xml`, and adds the social,
+canonical and JSON-LD tags (`src/build/sitePlugin.ts`, `src/lib/siteMeta.ts`). `404.html` is the second
+page of the build; `npm run preview` serves it for unknown paths, as GitHub Pages does. The favicon,
+apple-touch-icon and social image in `public/` are regenerated with `node scripts/brand-assets.mjs`.
+
 ## Media and screenshots
 ```bash
 MEDIA_INPUT=/path/to/input npm run media      # originals -> public/media (needs ffmpeg)
@@ -27,7 +33,10 @@ npm run build && node scripts/shots.mjs       # evidence screenshots -> docs/evi
 The design system (palette, type, hero, motion) is described in `docs/DESIGN.md`.
 
 ## Deploy
-GitHub Pages, static build. Set `VITE_BASE=/hamegulgalot-shel-amit/` for the Pages build. Deployment needs the owner's approval.
+GitHub Pages, static build. Set `VITE_BASE=/hamegulgalot-shel-amit/` for the Pages build and
+`VITE_SITE_URL` to the public address of the home page (with its path). Without `VITE_SITE_URL` the
+build omits the canonical URL, `og:url` and the sitemap, and the social image URL has no domain, which
+most link previews cannot use. Deployment needs the owner's approval.
 
 ## Folder map
 ```
