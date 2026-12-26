@@ -6,8 +6,8 @@
 import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { sitePlugin } from './src/build/sitePlugin';
-import { normalizeSiteUrl } from './src/lib/siteMeta';
+import { sitePlugin } from './src/build/sitePlugin.ts';
+import { normalizeSiteUrl } from './src/lib/siteMeta.ts';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');

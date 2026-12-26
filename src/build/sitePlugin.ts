@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { headTags, robotsTxt, sitemapXml } from '../lib/siteMeta';
+import { headTags, robotsTxt, sitemapXml } from '../lib/siteMeta.ts';
 
 /** `siteUrl` is the normalised VITE_SITE_URL. */
 export function sitePlugin(siteUrl: string | undefined): Plugin {

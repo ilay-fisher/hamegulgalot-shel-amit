@@ -4,8 +4,8 @@
  * address is written while VITE_SITE_URL is unset.
  */
 import type { HtmlTagDescriptor } from 'vite';
-import { copy } from '../content/copy';
-import { WHATSAPP_URL } from './whatsappUrl';
+import { copy } from '../content/copy.ts';
+import { WHATSAPP_URL } from './whatsappUrl.ts';
 
 /** The social image in public/, made by scripts/brand-assets.mjs. */
 export const OG_IMAGE = { file: 'og.jpg', width: 1200, height: 630 } as const;
