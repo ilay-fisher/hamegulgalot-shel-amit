@@ -1,7 +1,29 @@
-/* Hero: on top of the kit's hero--split. The entrance rises on the soft spring, once. */
-.hero__facts-line {
+/* Hero: on top of the kit's hero--split. The words rise on the soft spring, once; the roll follows
+   them on the same spring (gl/rollScene.ts). */
+/* The facts stack; they share one line, with separators, only where the column holds all three.
+   The longest (only) line is 20.9em wide, so the query asks for 21.5em (D23). */
+.hero__factline {
+  container-type: inline-size;
   font-size: var(--t-small);
   font-weight: 600;
+}
+.hero__facts-line {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.35;
+}
+.hero__sep {
+  display: none;
+}
+@container (min-width: 21.5em) {
+  .hero__facts-line {
+    white-space: nowrap;
+  }
+  .hero__facts-line > li,
+  .hero__sep {
+    display: inline;
+  }
 }
 .hero__frame {
   min-height: 0;
@@ -10,8 +32,74 @@
 .hero__frame > .hero__media {
   height: 100%;
 }
-.hero__media img {
-  object-position: 55% 50%;
+.hero-visual {
+  position: relative;
+}
+/* The roll sits straight on the cream page: no panel behind a transparent canvas. */
+.hero__media.hero-visual {
+  background: transparent;
+}
+/* While the scene gets ready the box rests: a faint warm shape where the slice will land. */
+.hero-visual::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 14%;
+  aspect-ratio: 2.6;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--p-surface);
+  opacity: 0.55;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.hero-visual[data-hero-visual='scene']::before {
+  opacity: 0;
+}
+.hero-visual[data-hero-visual='still']::before {
+  content: none;
+}
+.hero-visual canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* The pause button: a quiet round control in the corner of the picture (D19). */
+.hero-visual__toggle {
+  position: absolute;
+  z-index: 1;
+  /* At the top: on a phone the foot of the picture can sit under the action bar. Inset, so the
+     focus ring is not cut by the frame's rounded, clipping box. */
+  inset-block-start: var(--s-2);
+  inset-inline-end: var(--s-2);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  fill: currentColor;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    scale var(--spring-snappy-dur) var(--spring-snappy);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero-visual__toggle:hover {
+    background: var(--p-surface);
+  }
+}
+.hero-visual__toggle:active {
+  scale: 0.965;
+}
+.hero-visual__toggle:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
 }
 @media (max-width: 1023px) {
   .hero__frame {
@@ -28,28 +116,45 @@
     margin-top: 0;
     height: auto;
   }
-  .hero__media img {
-    object-position: 55% 52%;
+}
+/* The action bar covers the foot of the screen: the picture ends above it. The kit zeroes --bar on a
+   hero (it expects a bar that hides there), so the bar's height (styles/global.css) is repeated here. */
+@media (max-width: 900px) {
+  main > section.hero.hero--split {
+    padding-block-end: calc(64px + env(safe-area-inset-bottom, 0px) + var(--s-2));
   }
 }
-/* Tablets: a fixed shape instead of the leftover height, so both slices stay whole. The hero may
-   grow past one screen; the words and the button stay on the first one. */
+/* Tablets: the picture takes what is left of the first screen (D18), and the still keeps its own
+   shape inside that box instead of being cropped to a strip. */
 @media (min-width: 600px) and (max-width: 1023px) {
-  /* The kit fixes the hero at one screen; let it take the picture's height instead of spilling. */
-  main > section.hero.hero--split {
-    height: auto;
-    min-height: 100svh;
+  /* Tighter rows, so the picture keeps a useful height on the first screen. */
+  .hero__text > * + * {
+    margin-top: var(--s-3);
   }
-  .hero.hero--split > .wrap,
-  .hero.hero--split > .wrap > .hero-text {
-    height: auto;
+  .hero__text > .btn-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    margin-top: var(--s-4);
+    gap: var(--s-4);
   }
-  .hero__frame {
-    flex: none;
+  .hero__text > .btn-row > .btn {
+    width: auto;
   }
-  .hero__frame > .hero__media {
-    flex: none;
-    aspect-ratio: 4 / 3;
+  .hero__media.hero-visual picture {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+  }
+  .hero__media.hero-visual > picture > img {
+    /* The kit pins the picture to the box's corner; in the flow it can be centred. */
+    position: static;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    aspect-ratio: 768 / 880;
+    border-radius: var(--r-lg);
   }
 }
 @media (max-width: 639px) {
@@ -59,6 +164,27 @@
   .hero__text > .btn-row {
     margin-top: var(--s-5);
     gap: var(--s-1);
+  }
+}
+
+/* A short phone (320x640, 375x667): tighter rows, so the whole visual fits above the action bar. */
+@media (max-width: 639px) and (max-height: 700px) {
+  main > section.hero.hero--split {
+    /* The two-row phone header is 96px tall. */
+    padding-block-start: calc(96px + var(--s-1));
+  }
+  .hero__text > * + * {
+    margin-top: var(--s-2);
+  }
+  .hero__text > .btn-row {
+    margin-top: var(--s-3);
+  }
+  .hero__frame,
+  .hero__frame > .hero__media {
+    min-height: 140px;
+  }
+  .hero__frame {
+    margin-top: var(--s-2);
   }
 }
 
@@ -84,6 +210,10 @@ html.m-enter:not(.reduce-motion) [data-enter] .hero__media img {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hero-visual__toggle,
+  .hero-visual::before {
+    transition: none;
+  }
   html.m-enter [data-enter] .hero__text > *,
   html.m-enter [data-enter] .hero__media img {
     animation: none;
