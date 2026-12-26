@@ -75,6 +75,44 @@
       }
     ]
   },
+  "process-slice": {
+    "source": "input/photos/photo-01.jpeg",
+    "alt": "מגולגלת שוקולד חתוכה לפרוסות על קרש חיתוך",
+    "width": 540,
+    "height": 675,
+    "files": [
+      {
+        "src": "media/process-slice-480.avif",
+        "type": "image/avif",
+        "width": 480
+      },
+      {
+        "src": "media/process-slice-480.webp",
+        "type": "image/webp",
+        "width": 480
+      },
+      {
+        "src": "media/process-slice-480.jpg",
+        "type": "image/jpeg",
+        "width": 480
+      },
+      {
+        "src": "media/process-slice-540.avif",
+        "type": "image/avif",
+        "width": 540
+      },
+      {
+        "src": "media/process-slice-540.webp",
+        "type": "image/webp",
+        "width": 540
+      },
+      {
+        "src": "media/process-slice-540.jpg",
+        "type": "image/jpeg",
+        "width": 540
+      }
+    ]
+  },
   "coffee-1": {
     "source": "input/photos/photo-09.jpeg",
     "alt": "שתי מגולגלות על צלחת ליד כוס קפה",

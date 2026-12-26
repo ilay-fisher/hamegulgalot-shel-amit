@@ -19,12 +19,15 @@ const ALT = {
   boxes: 'מגולגלות ארוזות בקופסאות שקופות',
   singleBox: 'מגולגלות מסודרות בקופסה שקופה',
   glove: 'יד בכפפה מחזיקה פרוסת מגולגלת מעל קרש חיתוך',
+  processSlice: 'מגולגלת שוקולד חתוכה לפרוסות על קרש חיתוך',
 };
 
 /** `crop` is [left, top, width, height] in source pixels; widths never upscale the crop. */
 const STILLS = {
   hero: { from: 'photo-01.jpeg', crop: [40, 450, 1460, 1598], widths: [720, 1440], alt: ALT.hero },
   glove: { from: 'photo-01.jpeg', crop: [0, 450, 1538, 1538], widths: [768, 1440], alt: ALT.glove },
+  // D22, step 3: the sliced log and a slice, without the gloved hand. The crop is 540px wide.
+  'process-slice': { from: 'photo-01.jpeg', crop: [996, 905, 540, 675], widths: [480, 768], alt: ALT.processSlice },
   'coffee-1': { from: 'photo-09.jpeg', crop: [0, 20, 768, 960], widths: [480, 768], alt: ALT.coffee },
   'coffee-2': { from: 'photo-11.jpeg', crop: [0, 30, 768, 960], widths: [480, 768], alt: ALT.coffee },
   // photo-08 and photo-10 are left out: the dark table turns those boxes teal and dim under any grade.
@@ -84,7 +87,7 @@ function video() {
   const enc = (args, file) => ffmpeg(['-i', source, '-an', '-vf', vf, ...args, `public/media/${file}`]);
   enc(['-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '0'], 'process.webm');
   enc(['-c:v', 'libx264', '-crf', '28', '-preset', 'slow', '-movflags', '+faststart'], 'process.mp4');
-  ffmpeg(['-ss', '2', '-i', source, '-frames:v', '1', '-vf', `${VIDEO.crop},${VIDEO_GRADE}`, '-q:v', '4', 'public/media/process-poster.jpg']);
+  ffmpeg(['-i', source, '-frames:v', '1', '-vf', `${VIDEO.crop},${VIDEO_GRADE}`, '-q:v', '4', 'public/media/process-poster.jpg']);
   return {
     source: `input/video/${VIDEO.from}`,
     alt: ALT.process,
