@@ -50,15 +50,27 @@ const markDisplayText = (page: Page) =>
       }),
   );
 
+test('home: the phone number is set in Assistant, bold, with lining tabular digits', async ({
+  page,
+}) => {
+  await open(page, './');
+  const phone = page.locator('.closing__phone');
+  await expect(phone).toHaveCSS('font-family', /^"Assistant Variable"/);
+  await expect(phone).toHaveCSS('font-weight', '700');
+  await expect(phone).toHaveCSS('font-variant-numeric', 'lining-nums tabular-nums');
+});
+
 for (const [name, path] of PAGES) {
   test(`${name}: all display text is drawn by Suez One at weight 400`, async ({ page }) => {
     await open(page, path);
     const display = await markDisplayText(page);
     expect(display.map((d) => d.tag)).toContain('H1');
     expect(display.filter((d) => d.weight !== '400')).toEqual([]);
+    // Suez One's figures are old-style (a low, round zero), so it sets no digits.
+    expect(display.filter((d) => /\d/.test(d.text))).toEqual([]);
     // Every heading and both copies of the name use the display face.
     const missed = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('h1,h2,h3,.nav__logo,#trust li,.closing__phone')]
+      [...document.querySelectorAll<HTMLElement>('h1,h2,h3,.nav__logo,#trust li')]
         .filter((el) => el.getClientRects().length)
         .filter((el) => !getComputedStyle(el).fontFamily.startsWith('"Suez One"'))
         .map((el) => el.textContent),
