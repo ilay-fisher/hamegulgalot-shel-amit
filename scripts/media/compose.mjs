@@ -72,6 +72,25 @@ async function cleanThrough(rgb, mask, width, height) {
   });
 }
 
+/**
+ * Rolls seen through a box's side wall come out of the colour balance olive and orange. Their dark
+ * pixels keep their lightness and take the hue of the shared chocolate, fading out towards mid tones.
+ */
+function brownWalls(rgb, mask) {
+  const chocolate = 0.21 * CHOCOLATE[0] + 0.72 * CHOCOLATE[1] + 0.07 * CHOCOLATE[2];
+  mask.forEach((m, i) => {
+    if (!m) return;
+    const [r, g, b] = [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]];
+    const light = 0.21 * r + 0.72 * g + 0.07 * b;
+    const weight = (m / 255) * (1 - smooth(light, 80, 125)) * smooth(r - b, 6, 24);
+    if (!weight) return;
+    CHOCOLATE.forEach((want, c) => {
+      const target = light + ((want - chocolate) * Math.min(light, chocolate)) / chocolate;
+      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (target - rgb[i * 3 + c]) * weight);
+    });
+  });
+}
+
 /** Maps the picture's cream and chocolate onto the shared pair; highlights roll off instead of clipping. */
 function balance(rgb, cream, chocolate) {
   const curves = [0, 1, 2].map((c) =>
@@ -200,6 +219,7 @@ export async function compose(id, spec, original) {
   balance(rgb, spec.cream, spec.chocolate);
   // After the balance, so that the neutral it aims for is the neutral that is saved.
   if (through) await cleanThrough(rgb, through, width, height);
+  if (through && spec.walls) brownWalls(rgb, through);
 
   const product = await place(spec, rgb, alpha);
   const [cw, ch] = spec.canvas;

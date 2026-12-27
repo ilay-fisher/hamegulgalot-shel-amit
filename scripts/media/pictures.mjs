@@ -29,11 +29,12 @@ export const PICTURES = {
   slice: { ...PHOTO_01, canvas: [960, 960], rotate: 56, fit: 0.84 },
   // The same slice for the share image, lying flatter for the wide shape.
   og: { ...PHOTO_01, canvas: [1200, 630], rotate: 80, fit: 0.78 },
-  'boxes-1': { ...PHOTO, mask: 'boxes-1', from: 'photo-03.jpeg', canvas: [768, 1024], cream: [197, 169, 133], chocolate: [59, 45, 32] },
+  'boxes-1': { ...PHOTO, walls: true, mask: 'boxes-1', from: 'photo-03.jpeg', canvas: [768, 1024], cream: [197, 169, 133], chocolate: [59, 45, 32] },
   // Three stacked boxes. The far one leaves the photograph at the top, so the group stays on that edge.
   'boxes-2': {
     ...PHOTO,
     mask: 'boxes-2',
+    walls: true,
     from: 'photo-05.jpeg',
     canvas: [768, 1024],
     scale: 0.95,
