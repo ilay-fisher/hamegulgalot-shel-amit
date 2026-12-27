@@ -142,6 +142,12 @@
   aspect-ratio: 768 / 880;
   border-radius: var(--r-lg);
 }
+/* Where the words stand beside it, the still's outer edge is the page's gutter (RTL: the end). */
+@media (min-width: 1024px) {
+  .hero__media.hero-visual picture {
+    justify-content: flex-end;
+  }
+}
 /* Tablets: the picture takes what is left of the first screen (D18). */
 @media (min-width: 600px) and (max-width: 1023px) {
   /* Tighter rows, so the picture keeps a useful height on the first screen. */
@@ -272,5 +278,30 @@ html.m-enter:not(.reduce-motion) [data-enter] .hero__media img {
   html.m-enter [data-enter] .hero__text > *,
   html.m-enter [data-enter] .hero__media img {
     animation: none;
+  }
+}
+/* A small phone (under 375px wide, 700px tall or less): the rows close up and the two actions share one, so
+   that the picture takes the height they give back. */
+@media (max-width: 374px) and (max-height: 700px) {
+  .hero__text h1 {
+    font-size: 2rem;
+  }
+  .hero__text > * + * {
+    margin-top: var(--s-2);
+  }
+  .hero__text > .btn-row {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--s-3);
+    gap: var(--s-2);
+  }
+  .hero__text > .btn-row > .btn {
+    width: auto;
+    padding-inline: var(--s-4);
+  }
+  .hero__frame {
+    margin-top: var(--s-3);
   }
 }

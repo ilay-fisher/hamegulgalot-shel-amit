@@ -140,17 +140,20 @@ if (!existsSync(join(input, 'photos'))) {
   process.stderr.write(`media: no photos/ under ${input}; set MEDIA_INPUT to the originals\n`);
   process.exit(1);
 }
-let share;
-await swapInto(out, async (dir) => {
-  const manifest = {};
-  for (const [id, spec] of Object.entries(STILLS)) {
-    manifest[id] = await still(dir, id, spec);
-    say(id);
-  }
-  share = await (await composed('og')).image().jpeg({ quality: 80, mozjpeg: true }).toBuffer();
-  manifest.process = video(dir);
-  say('process video');
-  writeFileSync(join(dir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-});
-writeFileSync('public/og.jpg', share);
-say('og.jpg');
+// Both are built outside public and swapped in together at the end.
+await swapInto(
+  out,
+  async (dir, [og]) => {
+    const manifest = {};
+    for (const [id, spec] of Object.entries(STILLS)) {
+      manifest[id] = await still(dir, id, spec);
+      say(id);
+    }
+    await (await composed('og')).image().jpeg({ quality: 80, mozjpeg: true }).toFile(og);
+    say('og.jpg');
+    manifest.process = video(dir);
+    say('process video');
+    writeFileSync(join(dir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  },
+  { work: resolve('.media-work'), files: [resolve('public/og.jpg')] },
+);

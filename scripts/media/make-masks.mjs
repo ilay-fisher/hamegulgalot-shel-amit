@@ -3,12 +3,9 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { draw, group } from './draw.mjs';
+import { draw } from './draw.mjs';
 import { OUTLINES } from './outlines.mjs';
 import { MASKS, PICTURES } from './pictures.mjs';
-
-/** How far the shadow between two rolls bridges, in half widths of a gap, original pixels. */
-const REACH = 16;
 
 const save = (data, [width, height], name) =>
   sharp(data, { raw: { width, height, channels: 1 } })
@@ -17,18 +14,22 @@ const save = (data, [width, height], name) =>
     .toFile(join(MASKS, name));
 
 mkdirSync(MASKS, { recursive: true });
-for (const [id, { product, rolls, sticker }] of Object.entries(OUTLINES)) {
+for (const [id, { product, rolls, sticker, wood }] of Object.entries(OUTLINES)) {
   const { size } = PICTURES[id];
-  // A group of rolls has no outline of its own: it is its rolls and the gaps between them.
-  const alpha = product ? await draw(product, size, 0.7) : await group(rolls, size, REACH);
+  // A group of rolls has no outline of its own: each roll is cut out alone (D36).
+  const alpha = await draw(product ?? rolls, size, 0.7);
   await save(alpha, size, `${id}.png`);
   const stickerAlpha = sticker ? await draw([sticker], size, 0.7) : null;
   if (stickerAlpha) await save(stickerAlpha, size, `${id}-sticker.png`);
-  if (rolls) {
-    // Everything inside the outline that is neither a roll nor the sticker.
+  if (product && rolls) {
+    // What is seen through a clear box: inside its outline, neither a roll nor the sticker.
     const solid = await draw(rolls, size, 2);
-    const other = alpha.map((a, i) => Math.min(a, 255 - solid[i], 255 - (stickerAlpha?.[i] ?? 0)));
-    await save(other, size, `${id}-${product ? 'through' : 'gap'}.png`);
+    const through = alpha.map((a, i) => Math.min(a, 255 - solid[i], 255 - (stickerAlpha?.[i] ?? 0)));
+    await save(through, size, `${id}-through.png`);
+    if (wood) {
+      const area = await draw([wood], size, 5);
+      await save(through.map((v, i) => Math.min(v, area[i])), size, `${id}-wood.png`);
+    }
   }
   process.stdout.write(`mask: ${id}\n`);
 }

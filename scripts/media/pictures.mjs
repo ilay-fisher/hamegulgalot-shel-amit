@@ -25,5 +25,7 @@ export const PICTURES = {
   // Frames from 1:1 to 16:9 crop this one: the rolls keep to the middle of it.
   'rolls-2': { ...PHOTO, mask: 'rolls-2', from: 'photo-04.jpeg', canvas: [960, 720], fit: 0.86, cream: [220, 194, 162], chocolate: [71, 57, 55] },
   // Turned so that the sticker reads upright; the edge the photograph cuts lies on the lower edge.
-  box: { ...PHOTO, mask: 'box', from: 'photo-10.jpeg', canvas: [960, 720], rotate: 180, fit: 0.94, anchor: 'bottom', cream: [182, 166, 133], chocolate: [50, 42, 30] },
+  box: { ...PHOTO, mask: 'box', from: 'photo-10.jpeg', canvas: [960, 720], rotate: 180, fit: 0.94, anchor: 'bottom', cream: [178, 162, 130], chocolate: [50, 42, 30],
+    // Its dough lies in the shade of the lid: lifted further and sharpened less than the others.
+    toe: 58, sharpen: { sigma: 0.8, m1: 0.15, m2: 0.5 } },
 };

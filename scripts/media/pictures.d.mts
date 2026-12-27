@@ -6,6 +6,10 @@ export interface PictureSpec {
   size: number[];
   mask: string;
   canvas: [number, number];
+  /** Where the soft toe of the darkest values begins, when not the shared one. */
+  toe?: number;
+  /** The unsharp mask, when not the shared one. */
+  sharpen?: { sigma: number; m1: number; m2: number };
 }
 
 /** The folder of committed masks. */

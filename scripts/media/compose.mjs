@@ -4,7 +4,7 @@
  * steps, the same for every picture and free of randomness but for a seeded grain:
  *  1. balance: the measured cream and chocolate are mapped onto one shared pair;
  *  2. a cool (blue or green) cast is taken out; warmer pixels stay as they are;
- *  3. the gaps between rolls are put in shadow; wood seen through a clear box takes the ground's tone;
+ *  3. what is seen through a clear box is blended to the ground's tone;
  *  4. a light unsharp mask; then the cut-out is placed on the ground with one soft shadow.
  */
 import { existsSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { MASKS } from './pictures.mjs';
 /** The ground: caramel, lit softly from a little above the middle. */
 const GROUND = { near: [226, 190, 146], far: [186, 140, 96] };
 /** The colours every picture's cream and chocolate are brought to: warm ivory and dark brown. */
-const CREAM = [241, 221, 186];
+const CREAM = [238, 216, 178];
 const CHOCOLATE = [46, 28, 20];
 /** The coolest a warm light leaves a pixel: green against red, blue against green; dark and lit. */
 const WARMEST = { dark: [0.82, 0.86], lit: [0.925, 0.855] };
@@ -24,9 +24,8 @@ const TOE = 40;
 const SHOULDER = 232;
 /** Clear plastic over a wooden table: the tone the wood takes, that of the ground behind it. */
 const BEHIND = [202, 161, 116];
+const WOOD = [213, 173, 128];
 const SHARPEN = { sigma: 1, m1: 0.3, m2: 0.9 };
-/** The shadow in the gaps between rolls. */
-const GAP = [52, 34, 24];
 /** One light for all pictures: a contact shadow and a wide soft one, both down and to the right. */
 const SHADOWS = [
   { dx: 5, dy: 9, blur: 8, opacity: 0.45 },
@@ -49,7 +48,7 @@ async function readMask(name) {
 }
 
 /** The soft toe: dark values approach black without reaching it. */
-const lift = (v) => clamp(TOE * Math.exp((v - TOE) / TOE));
+const lift = (v, toe = TOE) => clamp(toe * Math.exp((v - toe) / toe));
 
 /** Maps the picture's cream and chocolate onto the shared pair; both ends roll off instead of clipping. */
 function balance(rgb, cream, chocolate) {
@@ -103,19 +102,6 @@ function paper(rgb, original, sticker) {
 }
 
 /**
- * The gaps between rolls are drawn into one warm shadow that keeps a little of what is there: the
- * layer below must not read as a second product, and nothing turns black or olive.
- */
-function shade(rgb, gap) {
-  gap.forEach((m, i) => {
-    for (let c = 0; c < 3; c++) {
-      const soft = GAP[c] + (rgb[i * 3 + c] - GAP[c]) * 0.45;
-      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (soft - rgb[i * 3 + c]) * (m / 255));
-    }
-  });
-}
-
-/**
  * Wood seen through a clear box takes the tone of the ground, keeping its own light and shade and a
  * part of its grain. Rolls are outside the mask; dark shadow and bright reflections stay.
  */
@@ -133,6 +119,27 @@ async function seeThrough(rgb, original, mask, width, height) {
     BEHIND.forEach((tone, c) => {
       const want = tone + (base - mean) * 0.5 + (light - base) * 0.45;
       rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (want - rgb[i * 3 + c]) * weight * 0.9);
+    });
+  });
+}
+
+/**
+ * Where the table shows through, the grain and the seams give way to the tone of the ground. What is
+ * brighter than its surroundings (rim and reflections on the plastic) stays on top.
+ */
+async function clearWood(rgb, original, mask, width, height) {
+  const soft = await raw(original, width, height, 3).blur(6).raw().toBuffer();
+  const before = Buffer.from(rgb);
+  const around = await raw(before, width, height, 3).blur(6).raw().toBuffer();
+  mask.forEach((m, i) => {
+    if (!m) return;
+    const light = luma(before[i * 3], before[i * 3 + 1], before[i * 3 + 2]);
+    // The threshold keeps the faint lines of the seams out; reflections are far brighter.
+    const gleam = Math.max(0, light - luma(around[i * 3], around[i * 3 + 1], around[i * 3 + 2]) - 7);
+    const shade = (luma(soft[i * 3], soft[i * 3 + 1], soft[i * 3 + 2]) - 120) * 0.12;
+    WOOD.forEach((tone, c) => {
+      const want = tone + shade + gleam * 1.1;
+      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (want - rgb[i * 3 + c]) * (m / 255));
     });
   });
 }
@@ -276,17 +283,20 @@ export async function compose(id, spec, originalPath) {
   const rgb = Buffer.from(original);
   const alpha = await readMask(spec.mask);
   if (!alpha) throw new Error(`no mask for ${id}`);
-  const [gap, through, sticker] = await Promise.all(
-    ['gap', 'through', 'sticker'].map((kind) => readMask(`${spec.mask}-${kind}`)),
+  const [through, sticker, wood] = await Promise.all(
+    ['through', 'sticker', 'wood'].map((kind) => readMask(`${spec.mask}-${kind}`)),
   );
   defringe(rgb, alpha, width);
   balance(rgb, spec.cream, spec.chocolate);
   warm(rgb, sticker);
   if (sticker) paper(rgb, original, sticker);
-  if (gap) shade(rgb, gap);
   if (through) await seeThrough(rgb, original, through, width, height);
-  const sharpened = await raw(rgb, width, height, 3).sharpen(SHARPEN).raw().toBuffer();
+  if (wood) await clearWood(rgb, original, wood, width, height);
+  const sharpened = await raw(rgb, width, height, 3).sharpen(spec.sharpen ?? SHARPEN).raw().toBuffer();
   // The unsharp mask undershoots beside cream; the darkest values are rolled off again.
-  for (let i = 0; i < sharpened.length; i++) if (sharpened[i] < TOE) sharpened[i] = lift(sharpened[i]);
+  for (let i = 0; i < sharpened.length; i++) {
+    const toe = spec.toe ?? TOE;
+    if (sharpened[i] < toe) sharpened[i] = lift(sharpened[i], toe);
+  }
   return onGround(spec.canvas, await place(spec, sharpened, alpha));
 }
