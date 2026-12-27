@@ -225,3 +225,9 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 - The font is self-hosted from `@fontsource/suez-one` (licence OFL-1.1), like the others.
 **Alternatives shown:** Fredoka (rounder, more childish), Secular One (plainer), Rubik (common, and it would also change the running text).
 **Why:** It is the owner's choice. The letters are thick and warm, like a bakery sign, and stay readable on the dark section.
+
+## D36 — Each roll is cut out on its own, with caramel between the rolls (2026-12-27)
+**Choice:** In the pictures `rolls` and `rolls-2` every roll keeps its own outline and the caramel ground, with a soft shadow, shows between them. The dark fill between the rolls that D34's first version used is removed. The arrangement of the rolls stays as photographed. This refines D34.
+**Alternatives:** A softer dark fill (it still reads as something the rolls lie on); keeping what lies between the rolls in the photo (the lower layer and the plastic, which look dirty when they are cut out).
+**Why:** The verification of PR 10 at 1ee214c found that the dark fill has nearly the colour of the dough, so it looks like a slab of chocolate that does not exist. A trial with separate rolls has no slab, no bridges between the rolls and shows the product more clearly.
+**Accepted as they are:** the cream stripe that reaches the edge at the upper tip of the slice (a finger covers that spot in the photo, and nothing may be painted), the slight softness of the box at high zoom, and the reflections on its lid.
