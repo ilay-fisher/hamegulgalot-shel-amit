@@ -49,7 +49,8 @@ test('loads only self-hosted fonts', async ({ page, baseURL }) => {
   const loaded = await page.evaluate(() =>
     [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family),
   );
-  expect(loaded.join()).toContain('Frank Ruhl Libre');
+  expect(loaded.join()).toContain('Suez One');
+  expect(loaded.join()).not.toContain('Frank Ruhl Libre');
   expect(loaded.join()).toContain('Assistant');
   expect(foreign).toEqual([]);
 });
