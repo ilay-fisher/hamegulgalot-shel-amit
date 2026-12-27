@@ -203,3 +203,17 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 **Alternatives:** Cleaning the coffee background too (in the trial the cup seemed to float and its handle was cut off); an AI service that repaints the photos (it would invent product details, and the photos would leave the owner's computer).
 **Why:** It is what the owner asked for. It replaces the picture allocation of D18 for Trust and Boxes and adds to the grading of D4.
 **Consequence:** The page no longer shows a glove beside the hygiene promise. The promise stays in words only, exactly as the owner wrote it.
+
+## D34 — Cropped, enhanced rolls on a caramel ground, and fewer pictures (owner's answer, 2026-12-27)
+**Owner's words:** "i want the photos cropped and enhanced, then placed in fit background", "you don't have to choose all the pics", and, from a trial with three grounds (cream, caramel, dark chocolate): "Caramel".
+**Choice:** This replaces the cream ground and the picture list of D33. The rules of D33 about truth stay: only the owner's photos, nothing drawn, generated, cloned or reshaped, no AI service, no glove.
+- Ground: caramel, lit softly from the middle (the trial used about rgb 226,190,146 falling to 186,140,96), with one soft shadow. The same ground everywhere.
+- Trust and the share image: the single slice.
+- Boxes: two pictures instead of three. The large one shows the group of rolls cut out without the plastic box (photo-04). The small one shows one clear box, because the text speaks of a closed clear box with a Hand Made sticker.
+- Hero still: the group of rolls without the box (photo-07).
+- Coffee: `coffee-1` keeps its wooden table and gets the same light enhancement.
+- Enhancement: a little more sharpness, deeper chocolate, cleaner cream and one white balance. It must still look like a photograph.
+- The making-of clip, its poster and `process-slice` stay as they are.
+**Alternatives:** Cream (quieter, the rolls stand out less); dark chocolate (the dark edges of the rolls disappear into it).
+**Why:** It is the owner's choice. The rolls alone have no plastic reflections and no lines from the tiles, which were the open defects of PR 10.
+**Consequence:** PR 10 is not merged as verified at 20c2b3c; the same branch carries the new pictures and is verified again.
