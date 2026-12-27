@@ -53,6 +53,15 @@ main > section#trust { height: auto; min-height: 0; }
 }
 @media (min-width: 1024px) {
   #trust .trust { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-8); }
+  /* The longest promise is 12em of the display face: its size follows the column (8.3cqi), so it keeps
+     to one line and the words end beside the picture, not under it. */
+  #trust .trust__words { container-type: inline-size; }
+  #trust .trust__promises li { font-size: clamp(26px, min(2.6vw + 12px, 8.3cqi), 48px); }
+}
+/* The narrowest two columns: the picture is only a column tall, so the words close up. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  #trust .trust__words { gap: var(--s-4); }
+  #trust .trust__promises li { padding-block: var(--s-4); }
 }
 /* Stacked in landscape: the square picture is never taller than the screen below the header (and above
    the action bar). Upright screens keep the full width. */
@@ -71,7 +80,7 @@ main > section#trust { height: auto; min-height: 0; }
   }
   #trust .trust__words,
   #trust .trust__head { gap: var(--s-4); }
-  #trust .trust__promises li { padding-block: var(--s-4); font-size: min(48px, 6svh); }
+  #trust .trust__promises li { padding-block: var(--s-4); font-size: min(48px, 6svh, 8.3cqi); }
   #trust .trust__promises li:last-child { padding-block-end: 0; }
   #trust .trust__picture {
     justify-self: end;
