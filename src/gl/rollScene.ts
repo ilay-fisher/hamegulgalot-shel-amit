@@ -1,10 +1,10 @@
 /**
- * The hero's WebGL scene (DECISIONS D2, D19): one rolled slice, crumbs flying around it and a contact
+ * The hero's WebGL scene (DECISIONS D2, D19, D39): one rolled slice, made from the photographs, crumbs flying around it and a contact
  * shadow on a transparent canvas. The stage duties (capped DPR, resize, pause off screen or in a
  * hidden tab, context loss, disposal) are ported from ilay-fisher-portfolio `lib/glStage.ts`.
  *
  * Imported only through a dynamic import, so three.js stays out of the entry bundle. Getting ready is
- * split into short tasks (textures, scene, shader compile, uploads) with the browser free in between,
+ * split into short tasks (photo textures, scene, shader compile, uploads) with the browser free in between,
  * so the page stays responsive. It draws on demand: a frame is requested only while something moves. State is mirrored to `data-*` attributes
  * of the container for the e2e tests.
  */
@@ -31,9 +31,9 @@ import { createLogger } from '../lib/logger';
 import { isAtRest, SPRING_SOFT, springStep, type SpringState } from '../lib/spring';
 import { crumbCount, crumbPosition, layoutCrumbs } from './crumbs';
 import { buildSliceGeometry, THICKNESS } from './sliceGeometry';
-import { HALF_HEIGHT, HALF_WIDTH } from './spiral';
-import { cappedDpr, crumbScale, faceTextureWidth, scrollYaw, shadowHeight, shouldRun } from './stageLogic';
-import { doughTexture, faceColourTexture, faceRoughTexture, shadowTexture } from './textures';
+import { HALF_HEIGHT, HALF_WIDTH, OUTLINE } from './rollOutline';
+import { cappedDpr, crumbScale, scrollYaw, shadowHeight, shouldRun } from './stageLogic';
+import { loadRollTextures, shadowTexture, type LoadTexture } from './textures';
 
 const log = createLogger('rollscene');
 
@@ -79,6 +79,8 @@ export interface RollSceneOptions {
   onContextLost?: () => void;
   /** Replaced in tests. Returns null when no context can be made. */
   createRenderer?: (canvas: HTMLCanvasElement) => RendererLike | null;
+  /** Replaced in tests. Rejects when a picture does not load. */
+  loadTexture?: LoadTexture;
 }
 
 /** A mounted scene. */
@@ -116,11 +118,10 @@ function lumpy<T extends BufferGeometry>(geometry: T): T {
 /** Gives the browser a turn between two pieces of work. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/** The painted textures and the flag the context-loss listener raises. */
+/** The textures of the scene: two from the photographs and the painted shadow. */
 interface Prepared {
   faceMap: Texture;
-  roughMap: Texture;
-  doughMap: Texture;
+  crustMap: Texture;
   shadowMap: Texture;
 }
 
@@ -171,25 +172,17 @@ export async function createRollScene(opts: RollSceneOptions): Promise<RollScene
   const abandoned = () => context.lost || (opts.isCancelled?.() ?? false);
 
   const prepare = async (): Promise<RollScene | null> => {
-    const faceWidth = faceTextureWidth(window.innerWidth);
-    const paint = async (make: () => Texture) => {
-      await breathe();
-      if (abandoned()) return false;
-      textures.push(make());
-      return true;
-    };
-    const painted =
-      (await paint(() => faceColourTexture(faceWidth))) &&
-      // Relief and shine need less detail than colour.
-      (await paint(() => faceRoughTexture(faceWidth / 2))) &&
-      (await paint(doughTexture)) &&
-      (await paint(shadowTexture));
-    if (!painted) return abandon();
+    const { face: faceMap, crust: crustMap } = await loadRollTextures(opts.loadTexture);
+    textures.push(faceMap, crustMap);
+    if (abandoned()) return abandon();
+    await breathe();
+    if (abandoned()) return abandon();
+    const shadowMap = shadowTexture();
+    textures.push(shadowMap);
     await breathe();
     if (abandoned()) return abandon();
 
-    const [faceMap, roughMap, doughMap, shadowMap] = textures as [Texture, Texture, Texture, Texture];
-    const stage = mount(opts, canvas, renderer, context, { faceMap, roughMap, doughMap, shadowMap });
+    const stage = mount(opts, canvas, renderer, context, { faceMap, crustMap, shadowMap });
     release = stage.handle.dispose;
 
     await breathe();
@@ -237,36 +230,34 @@ function mount(
   canvas: HTMLCanvasElement,
   renderer: RendererLike,
   context: { lost: boolean },
-  { faceMap, roughMap, doughMap, shadowMap }: Prepared,
+  { faceMap, crustMap, shadowMap }: Prepared,
 ) {
   const { container } = opts;
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 80);
 
   // Soft, nearly white light: warmer light turns the ivory cream tan.
-  scene.add(new HemisphereLight(0xffffff, 0xd6ccbc, 1.5));
-  const key = new DirectionalLight(0xfff7ec, 1.4);
+  scene.add(new HemisphereLight(0xffffff, 0xd6ccbc, 1.3));
+  const key = new DirectionalLight(0xfff7ec, 1.5);
   key.position.set(-4, 5, 6);
-  const fill = new DirectionalLight(0xffffff, 0.45);
+  const fill = new DirectionalLight(0xffffff, 0.35);
   fill.position.set(3, 1, 6);
-  const rim = new DirectionalLight(0xfff4e6, 0.45);
-  rim.position.set(5, 2, -2);
+  // From behind and above: it draws the rounded edge of the dark dough against the cream page.
+  const rim = new DirectionalLight(0xfff4e6, 0.9);
+  rim.position.set(5, 3, -2);
   scene.add(key, fill, rim);
 
   const sliceGeometry = buildSliceGeometry();
   const faceMaterial = new MeshStandardMaterial({
     map: faceMap,
-    roughnessMap: roughMap,
-    bumpMap: roughMap,
-    bumpScale: 3,
-    roughness: 0.92,
-    // Part of the face's colour is its own, so the cream stays pale however the slice is turned.
+    roughness: 0.78,
+    // Most of the face's colour is its own, so it stays the photograph's however the slice is turned.
     emissive: 0xffffff,
     emissiveMap: faceMap,
-    emissiveIntensity: 0.44,
+    emissiveIntensity: 0.6,
   });
-  faceMaterial.color.setScalar(0.62);
-  const doughMaterial = new MeshStandardMaterial({ map: doughMap, bumpMap: doughMap, bumpScale: 4, roughness: 0.98 });
+  faceMaterial.color.setScalar(0.42);
+  const doughMaterial = new MeshStandardMaterial({ map: crustMap, bumpMap: crustMap, bumpScale: 5, roughness: 0.92 });
   const slice = new Mesh(sliceGeometry, [faceMaterial, doughMaterial]);
   const roll = new Group();
   roll.add(slice);
@@ -274,13 +265,15 @@ function mount(
 
   const crumbs = layoutCrumbs(crumbCount(window.innerWidth));
   const grow = crumbScale(window.innerWidth);
-  const crumbGeometry = lumpy(new IcosahedronGeometry(1, 0));
+  const crumbGeometry = lumpy(new IcosahedronGeometry(1, 1));
   const crumbMaterial = new MeshStandardMaterial({ roughness: 1, flatShading: true });
   const cloud = new InstancedMesh(crumbGeometry, crumbMaterial, crumbs.length);
   cloud.frustumCulled = false;
-  const dark = new Color('#2b1613');
-  const cream = new Color('#efe2c8');
-  crumbs.forEach((c, i) => cloud.setColorAt(i, c.cream ? cream : dark));
+  // The tones of the crust and of the filling; the dough crumbs differ a little among themselves.
+  const dark = new Color('#43291d');
+  const cream = new Color('#ecd8b2');
+  const tone = new Color();
+  crumbs.forEach((c, i) => cloud.setColorAt(i, c.cream ? cream : tone.copy(dark).multiplyScalar(0.65 + 0.7 * ((i * 0.618) % 1))));
   scene.add(cloud);
 
   const shadowGeometry = new PlaneGeometry(1, 1);
@@ -340,10 +333,10 @@ function mount(
     const idleYaw = 0.2 * Math.sin(clock * 0.5);
     const turned = scrollYaw(scroll);
     const lean = 0.14 * pointerX.x;
-    // At rest a three-quarter view, so the dark side wall shows how thick the slice is.
+    // At rest a slight three-quarter view: the face leads and the crust shows how thick the slice is.
     roll.rotation.set(
-      0.36 - 0.2 * scroll + 0.04 * Math.sin(clock * 0.37) - 0.1 * pointerY.x,
-      -0.62 + idleYaw + turned + lean - 0.3 * away,
+      0.2 - 0.12 * scroll + 0.04 * Math.sin(clock * 0.37) - 0.1 * pointerY.x,
+      -0.48 + idleYaw + turned + lean - 0.3 * away,
       tilt + 0.16 * scroll - 0.55 * away,
     );
     roll.position.y = 0.07 * Math.sin(clock * 0.8) - 0.9 * away;
@@ -377,7 +370,8 @@ function mount(
     });
     cloud.instanceMatrix.needsUpdate = true;
 
-    const lowest = Math.abs(Math.sin(tilt)) * HALF_WIDTH + Math.cos(tilt) * HALF_HEIGHT + THICKNESS * 0.2;
+    // The lowest point of the tilted outline itself: its ends are rounded, so a box would hang too low.
+    const lowest = -Math.min(...OUTLINE.map(([x, y]) => x * sin + y * cos)) + THICKNESS * 0.2;
     shadow.position.set(0.15, shadowHeight(lowest, viewHalfHeight), -0.1);
     shadow.scale.set(HALF_WIDTH * 2 * (0.82 - roll.position.y * 0.3), 1.9, 1);
     shadowMaterial.opacity = e;
@@ -556,7 +550,7 @@ function mount(
       detach();
       for (const g of [sliceGeometry, crumbGeometry, shadowGeometry]) g.dispose();
       for (const m of [faceMaterial, doughMaterial, crumbMaterial, shadowMaterial]) m.dispose();
-      for (const t of [faceMap, roughMap, doughMap, shadowMap]) t.dispose();
+      for (const t of [faceMap, crustMap, shadowMap]) t.dispose();
       cloud.dispose();
       renderer.dispose();
       // Asking a lost context to lose itself again only prints a warning.

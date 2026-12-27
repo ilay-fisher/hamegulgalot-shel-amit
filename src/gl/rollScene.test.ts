@@ -40,7 +40,7 @@ const fake = (): RendererLike => ({
 async function make(extra: Partial<RollSceneOptions> = {}) {
   const container = document.createElement('div');
   const renderer = fake();
-  const scene = (await createRollScene({ container, loadTexture, createRenderer: () => renderer, loadTexture, ...extra }))!;
+  const scene = (await createRollScene({ container, loadTexture, createRenderer: () => renderer, ...extra }))!;
   return { container, renderer, scene };
 }
 

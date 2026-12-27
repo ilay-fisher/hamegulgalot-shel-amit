@@ -40,6 +40,12 @@ builds each from the original and the committed masks in `scripts/media/masks/`,
 `node scripts/media/make-masks.mjs` (Node and sharp only), then `npm run media` (also needs ffmpeg for
 the video). The video is encoded again only when its source or settings change.
 
+The 3D roll of the hero is made from the same originals (`scripts/media/roll.mjs`, DECISIONS D39): the cut
+face of the held slice in `photo-01` (`public/media/roll-face.webp`), its traced outline
+(`src/gl/rollOutline.ts`, generated) and a strip of crust from the standing slice in `photo-09`
+(`public/media/roll-crust.webp`). The two textures load with the lazy scene; if one fails, the hero shows
+its still picture.
+
 The design system (palette, type, hero, motion) is described in `docs/DESIGN.md`.
 
 ## Deploy
