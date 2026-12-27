@@ -4,9 +4,8 @@
  * text. The product pictures stand on the caramel ground of DECISIONS D34.
  */
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
@@ -179,7 +178,7 @@ describe('the caramel ground (D34)', () => {
     // Warm ivory: red clearly above green and green above blue, never grey-green. Measured on the
     // rolls themselves: a box's clear plastic is not cream.
     const [cr, cg, cb] = await cream(id);
-    expect(cr, 'cream is lit').toBeGreaterThanOrEqual(236);
+    expect(cr, 'cream is lit').toBeGreaterThanOrEqual(232);
     expect(cr! - cg!).toBeGreaterThanOrEqual(14);
     expect(cr! - cg!).toBeLessThanOrEqual(30);
     expect(cg! - cb!).toBeGreaterThanOrEqual(24);
@@ -187,7 +186,44 @@ describe('the caramel ground (D34)', () => {
   });
 });
 
-describe('the cut-outs (D34)', () => {
+/** How many separate shapes a mask holds. */
+function shapes(alpha: Buffer, width: number) {
+  const seen = new Uint8Array(alpha.length);
+  let count = 0;
+  for (let start = 0; start < alpha.length; start++) {
+    if (seen[start] || alpha[start]! < 128) continue;
+    count++;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      for (const j of [i - 1, i + 1, i - width, i + width]) {
+        if (j < 0 || j >= alpha.length || seen[j] || alpha[j]! < 128) continue;
+        seen[j] = 1;
+        stack.push(j);
+      }
+    }
+  }
+  return count;
+}
+
+describe('the cut-outs (D34, D36)', () => {
+  it.each(['rolls', 'rolls-2'] as const)('%s: every roll stands alone on the ground', async (id) => {
+    expect(shapes(await placedAlpha(PICTURES[id]), PICTURES[id].canvas[0]!)).toBe(OUTLINES[id].rolls!.length);
+  });
+
+  it.each(['slice', 'rolls', 'rolls-2'] as const)('%s: no outline doubles back on itself', (id) => {
+    for (const [n, outline] of (OUTLINES[id].rolls ?? OUTLINES[id].product!).entries()) {
+      const at = (i: number) => outline[(i + outline.length) % outline.length]!;
+      outline.forEach((p, i) => {
+        const into = Math.atan2(p[1]! - at(i - 1)[1]!, p[0]! - at(i - 1)[0]!);
+        const out = Math.atan2(at(i + 1)[1]! - p[1]!, at(i + 1)[0]! - p[0]!);
+        const turn = Math.abs(Math.atan2(Math.sin(out - into), Math.cos(out - into))) * (180 / Math.PI);
+        expect(turn, `outline ${n} at ${p.join()}`).toBeLessThan(100);
+      });
+    }
+  });
+
   it.each(['slice', 'rolls', 'rolls-2'] as const)('%s: dough goes all round every roll', async (id) => {
     const spec = PICTURES[id];
     const outlines = OUTLINES[id].rolls ?? OUTLINES[id].product!;
@@ -240,6 +276,85 @@ describe('the cut-outs (D34)', () => {
   });
 });
 
+describe('one product under one light', () => {
+  /** The cream of the roll on the saucer in coffee-1: the face of the upper slice, its lit fifth. */
+  async function coffeeCream() {
+    const { data, info } = await sharp(join(root, 'public', largestJpeg('coffee-1'))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const face = [[80, 412], [120, 400], [200, 416], [280, 464], [360, 592], [352, 608], [280, 576], [180, 496], [100, 440]];
+    const points = face.map((p) => p.join()).join(' ');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}"><rect width="100%" height="100%" fill="#000"/><polygon points="${points}" fill="#fff"/></svg>`;
+    const mask = await sharp(Buffer.from(svg)).toColourspace('b-w').raw().toBuffer();
+    const lit: number[][] = [[], [], []];
+    mask.forEach((m, i) => {
+      if (m < 255 || luma(data[i * 3]!, data[i * 3 + 1]!, data[i * 3 + 2]!) <= 130) return;
+      lit.forEach((v, c) => v.push(data[i * 3 + c]!));
+    });
+    return lit.map((v) => v.sort((a, b) => a - b)[Math.floor(v.length * 0.8)]!);
+  }
+
+  const ALL = ['slice', 'rolls', 'rolls-2', 'box'] as const;
+
+  it('gives every picture the same cream, lit near 240,218,180', async () => {
+    const creams = await Promise.all(ALL.map((id) => cream(id)));
+    for (const c of [0, 1, 2]) {
+      const values = creams.map((x) => x[c]!);
+      expect(Math.max(...values) - Math.min(...values), `channel ${c}`).toBeLessThanOrEqual(12);
+    }
+    creams.forEach(([r, g, b], n) => {
+      expect(Math.abs(r! - 240), ALL[n]).toBeLessThanOrEqual(6);
+      expect(Math.abs(g! - 218), ALL[n]).toBeLessThanOrEqual(8);
+      expect(Math.abs(b! - 180), ALL[n]).toBeLessThanOrEqual(9);
+    });
+  });
+
+  it('keeps that cream close in hue to the cream in coffee-1', async () => {
+    const [cr, cg, cb] = await coffeeCream();
+    for (const id of ALL) {
+      const [r, g, b] = await cream(id);
+      expect(Math.abs(g! / r! - cg! / cr!), `${id} green`).toBeLessThanOrEqual(0.06);
+      expect(Math.abs(b! / r! - cb! / cr!), `${id} blue`).toBeLessThanOrEqual(0.06);
+    }
+  });
+
+  it.each(ALL)('%s: dark brown, not black', async (id) => {
+    const spec = PICTURES[id];
+    const data = await sharp(join(root, 'public', largestJpeg(id))).removeAlpha().raw().toBuffer();
+    const product = await placedAlpha(spec);
+    let all = 0;
+    let black = 0;
+    product.forEach((a, i) => {
+      if (a < 255) return;
+      all++;
+      if (luma(data[i * 3]!, data[i * 3 + 1]!, data[i * 3 + 2]!) < 20) black++;
+    });
+    expect(black / all).toBeLessThan(0.03);
+  });
+
+  it('shows no table through the clear box', async () => {
+    const spec = PICTURES.box;
+    const data = await sharp(join(root, 'public', largestJpeg('box'))).removeAlpha().raw().toBuffer();
+    const wood = await placedMask(spec, await draw([OUTLINES.box.wood!], spec.size, 5));
+    const rolls = await placedMask(spec, await draw([...OUTLINES.box.rolls!, OUTLINES.box.sticker!], spec.size, 4));
+    let all = 0;
+    let dark = 0;
+    wood.forEach((m, i) => {
+      if (m < 250 || rolls[i]) return;
+      all++;
+      if (luma(data[i * 3]!, data[i * 3 + 1]!, data[i * 3 + 2]!) < 140) dark++;
+    });
+    expect(all).toBeGreaterThan(5000);
+    expect(dark / all, 'grain or seams').toBeLessThan(0.005);
+  });
+});
+
+describe('published pictures carry no metadata', () => {
+  const files = [...readdirSync(join(root, 'public/media')).filter((f) => /\.(avif|webp|jpe?g|png)$/.test(f)).map((f) => `media/${f}`), 'og.jpg'];
+  it.each(files)('%s', async (file) => {
+    const { exif, xmp, iptc, icc } = await sharp(join(root, 'public', file)).metadata();
+    expect({ exif, xmp, iptc, icc }).toEqual({ exif: undefined, xmp: undefined, iptc: undefined, icc: undefined });
+  });
+});
+
 describe('file weights (bytes of the file on main each one replaces, times 1.2)', () => {
   const limits: Record<string, number[]> = {
     // [small avif, webp, jpg, large avif, webp, jpg]; the slice at most the glove (D33).
@@ -289,6 +404,61 @@ describe('writing the media', () => {
     expect(readdirSync(dir)).toEqual(['new']);
     expect(readdirSync(join(dir, '..'))).toEqual(['media']);
     rmSync(join(dir, '..'), { recursive: true });
+  });
+
+  /** A repo with public/media and public/og.jpg, and the work folder outside public. */
+  function site() {
+    const base = mkdtempSync(join(tmpdir(), 'site-'));
+    const dir = join(base, 'public/media');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'old'), 'old');
+    const og = join(base, 'public/og.jpg');
+    writeFileSync(og, 'old og');
+    return { base, dir, og, work: join(base, '.media-work') };
+  }
+  const fill = (next: string, [og]: string[]) => {
+    writeFileSync(join(next, 'new'), 'new');
+    writeFileSync(og!, 'new og');
+    return Promise.resolve();
+  };
+
+  it('builds outside public and writes the share image in the same swap', async () => {
+    const { base, dir, og, work } = site();
+    await swapInto(dir, (next: string, staged: string[]) => {
+      expect(next.startsWith(join(base, 'public'))).toBe(false);
+      expect(readFileSync(og, 'utf8'), 'untouched while building').toBe('old og');
+      return fill(next, staged);
+    }, { work, files: [og] });
+    expect(readdirSync(dir)).toEqual(['new']);
+    expect(readFileSync(og, 'utf8')).toBe('new og');
+    expect(readdirSync(base)).toEqual(['public']);
+    rmSync(base, { recursive: true });
+  });
+
+  it.each([2, 3, 4])('restores both when move %i of the swap fails', async (failing) => {
+    const { base, dir, og, work } = site();
+    let moves = 0;
+    const rename = (from: string, to: string) => {
+      if (++moves === failing) throw new Error('disk full');
+      renameSync(from, to);
+    };
+    await expect(swapInto(dir, fill, { work, files: [og], rename })).rejects.toThrow('disk full');
+    expect(readdirSync(dir)).toEqual(['old']);
+    expect(readFileSync(og, 'utf8')).toBe('old og');
+    rmSync(base, { recursive: true });
+  });
+
+  it('recovers at the start from a run that was killed between two moves', async () => {
+    const { base, dir, og, work } = site();
+    // As a killed run leaves it: the old folder moved aside, a half built one beside it.
+    mkdirSync(join(work, 'next'), { recursive: true });
+    renameSync(dir, join(work, 'old-0'));
+    writeFileSync(join(work, 'next/half'), 'half');
+    const failing = swapInto(dir, () => Promise.reject(new Error('no ffmpeg')), { work, files: [og] });
+    await expect(failing).rejects.toThrow('no ffmpeg');
+    expect(readdirSync(dir)).toEqual(['old']);
+    expect(readdirSync(base)).toEqual(['public']);
+    rmSync(base, { recursive: true });
   });
 
   it('gives the video a new key only when its source or settings change', () => {

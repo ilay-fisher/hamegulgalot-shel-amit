@@ -534,6 +534,28 @@ for (const [width, height] of [
   });
 }
 
+test('ends the words no lower than the pictures beside them on a short desktop', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const [width, height] of [
+    [900, 600],
+    [1024, 600],
+    [1024, 768],
+    [1280, 600],
+    [1366, 657],
+    [1366, 768],
+    [1440, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await walk(page);
+    const below = await page.locator('#boxes .boxes').evaluate((grid) => {
+      const words = grid.querySelector('.boxes__head p')!.getBoundingClientRect().bottom;
+      return words - grid.querySelector('.boxes__rolls .boxes__frame')!.getBoundingClientRect().bottom;
+    });
+    expect(below, `${width}x${height}`).toBeLessThanOrEqual(1);
+  }
+});
+
 test('shows both box pictures at their own shape where the screen allows it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
