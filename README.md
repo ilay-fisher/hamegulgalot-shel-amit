@@ -24,14 +24,22 @@ The e2e suite serves the build on `E2E_PORT` (default 4173).
 ## Head, icons and search files
 The build writes `robots.txt` and, when `VITE_SITE_URL` is set, `sitemap.xml`, and adds the social,
 canonical and JSON-LD tags (`src/build/sitePlugin.ts`, `src/lib/siteMeta.ts`). `404.html` is the second
-page of the build; `npm run preview` serves it for unknown paths, as GitHub Pages does. The favicon,
-apple-touch-icon and social image in `public/` are regenerated with `node scripts/brand-assets.mjs`.
+page of the build; `npm run preview` serves it for unknown paths, as GitHub Pages does. The favicon
+and apple-touch-icon in `public/` are regenerated with `node scripts/brand-assets.mjs`, the social image
+with `npm run media`.
 
 ## Media and screenshots
 ```bash
-MEDIA_INPUT=/path/to/input npm run media      # originals -> public/media (needs ffmpeg)
+MEDIA_INPUT=/path/to/input npm run media      # originals -> public/media and public/og.jpg (needs ffmpeg)
 npm run build && node scripts/shots.mjs       # evidence screenshots -> docs/evidence/ws0
 ```
+The product pictures stand on one caramel ground, each roll cut out on its own (`docs/DECISIONS.md` D34,
+D36). Everything is built in `.media-work/` and swapped into `public/` at the end. `scripts/media/compose.mjs`
+builds each from the original and the committed masks in `scripts/media/masks/`, placed as listed in
+`scripts/media/pictures.mjs`. To change an edge, edit the outline in `scripts/media/outlines.mjs` and run
+`node scripts/media/make-masks.mjs` (Node and sharp only), then `npm run media` (also needs ffmpeg for
+the video). The video is encoded again only when its source or settings change.
+
 The design system (palette, type, hero, motion) is described in `docs/DESIGN.md`.
 
 ## Deploy

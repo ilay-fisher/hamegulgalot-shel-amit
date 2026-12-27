@@ -63,13 +63,12 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - link: `חזרה לדף הבית`
 
 ## Image alt texts
-- hero still: `פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר`
+- rolls without a box (hero still and Boxes, D34): `מגולגלות שוקולד פרוסות עם ספירלה של קרם קינדר`
 - process video: `קרם קינדר נמרח על עלה של בצק שוקולד`
 - process step 1 still (first frame of the clip): same text as the process video alt above
 - process step 3 photo (sliced log, D22): `מגולגלת שוקולד חתוכה לפרוסות על קרש חיתוך`
 - coffee: `שתי מגולגלות על צלחת ליד כוס קפה`
-- boxes: `מגולגלות ארוזות בקופסאות שקופות`
-- single box (top-down shots): `מגולגלות מסודרות בקופסה שקופה`
+- single box: `מגולגלות מסודרות בקופסה שקופה`
 - slice (Trust section, D33; replaces the glove picture): `פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר`
 
 ## Facts taken from the owner's message (exact)
@@ -78,7 +77,7 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 ## Facts read from the photos and videos, to be confirmed by the owner (OPEN-1)
 - The filling is called "קרם קינדר" on the site.
 - The dough is described as "בצק שוקולד כהה".
-- The boxes are closed and transparent with a "Hand Made" sticker (visible in the photos). The glove photo is shown, but no sentence claims a working practice.
+- The boxes are closed and transparent with a "Hand Made" sticker (visible in the photos). No picture with gloves is shown (D34), and no sentence claims a working practice.
 - Kosher wording: on 2026-12-25 the owner chose "כל חומרי הגלם בהשגחת בד״ץ" over the first wording "כל המוצרים בד״ץ" (D16). It says the ingredients are supervised, not that the finished rolls carry a certificate.
 - "Kinder" is a trademark; the owner confirms the filling really is a Kinder product.
 - "ליד הקפה" pairing (two photos show the rolls beside coffee).

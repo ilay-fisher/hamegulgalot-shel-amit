@@ -6,9 +6,9 @@ import { copy } from '../../content/copy';
 import { Hero } from './Hero';
 
 describe('Hero without WebGL2', () => {
-  it('shows the single-box still and no motion button', () => {
+  it('shows the still of the rolls and no motion button', () => {
     const { container } = render(<Hero />);
-    expect(screen.getByRole('img', { name: copy.alts.singleBox })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: copy.alts.rolls })).toBeInTheDocument();
     expect(container.querySelector('[data-hero-visual="still"]')).not.toBeNull();
     expect(container.querySelector('canvas')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();

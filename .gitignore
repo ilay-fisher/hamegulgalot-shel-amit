@@ -11,3 +11,4 @@ shots/
 .DS_Store
 *.log
 .claude/worktrees/
+.media-work/

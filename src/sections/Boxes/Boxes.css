@@ -1,7 +1,6 @@
-/* Packed boxes: the words and two small pictures in the start column, one tall picture at the end.
-   One column under 900px: words, the tall picture, then the small two side by side. Every row is as
-   tall as its content, so words and pictures cannot overlap; on a landscape desktop the section is at
-   least one screen. */
+/* Packed boxes: the rolls large, the words and the one box beside them. One column under 900px:
+   words, rolls, box. Every frame has the shape of its picture, 4:3, so the crop the picture was made
+   with is what shows; on a landscape desktop the section is at least one screen. */
 main > section#boxes { height: auto; min-height: 0; }
 @media (min-width: 900px) and (orientation: landscape) {
   main > section#boxes {
@@ -16,69 +15,74 @@ main > section#boxes { height: auto; min-height: 0; }
 }
 #boxes .boxes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: 'head head' 'tall tall' 'a b';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'head' 'rolls' 'box';
   align-content: start;
   gap: var(--gutter);
   height: auto;
 }
 #boxes .boxes__head { grid-area: head; display: grid; gap: var(--s-4); margin-block-end: var(--s-4); }
 #boxes .boxes__head p { font-size: var(--lead-size); line-height: 1.4; max-width: 34ch; text-wrap: balance; }
-#boxes .boxes__tall { grid-area: tall; }
-#boxes .boxes__small-a { grid-area: a; }
-#boxes .boxes__small-b { grid-area: b; }
+#boxes .boxes__rolls { grid-area: rolls; }
+#boxes .boxes__box { grid-area: box; }
 
 #boxes .boxes__frame {
   position: relative;
   overflow: hidden;
   border-radius: var(--r-lg);
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 3;
 }
-#boxes .boxes__tall .boxes__frame { aspect-ratio: 4 / 5; }
 #boxes picture { position: absolute; inset: 0; }
 #boxes img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The box stands on the lower edge of its picture, where the photograph cut it. */
+#boxes .boxes__box img { object-position: 50% 100%; }
 
-/* An upright tablet: the same stack with shorter crops, so it fills about one screen. */
-@media (min-width: 640px) and (max-width: 899px) {
-  #boxes .boxes__tall .boxes__frame { aspect-ratio: 16 / 11; }
-  /* The top tub sits at the top of the photograph: crop from the bottom only. */
-  #boxes .boxes__tall img { object-position: 50% 0; }
-  #boxes .boxes__small-a .boxes__frame,
-  #boxes .boxes__small-b .boxes__frame { aspect-ratio: 1; }
+/* A landscape phone: the two pictures side by side, so that each fits the low screen. */
+@media (min-width: 640px) and (max-width: 899px) and (orientation: landscape) {
+  #boxes .boxes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'head head' 'rolls box';
+  }
 }
+/* A desktop: the words and the box in the start column, the rolls beside them on the half line the page's splits share. The rolls
+   frame takes the height of that column, on equal edges; its picture has ground to spare. */
 @media (min-width: 900px) {
   #boxes .boxes {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: 'head head tall tall' 'a b tall tall';
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'head rolls' 'box rolls';
     grid-template-rows: auto auto;
   }
-  /* The small pair stands on the tall picture's foot. */
-  #boxes .boxes__small-a,
-  #boxes .boxes__small-b { align-self: end; }
   #boxes .boxes__head { align-self: start; padding-inline-end: var(--s-7); }
-  /* 628x706 at 1440x900: the tall picture fills that screen exactly. */
-  #boxes .boxes__tall .boxes__frame { aspect-ratio: 8 / 9; }
+  #boxes .boxes__rolls .boxes__frame { aspect-ratio: auto; height: 100%; }
 }
 
-/* A desktop screen under 900px tall (common laptops): the whole composition is one screen minus the
-   header and, at 900px wide, the action bar; the frames take the height that is left, so no picture is
-   cut at the fold. */
+/* A desktop screen under 900px tall (common laptops): the words span the top and the two pictures
+   stand side by side under them, only as wide as lets the whole composition end above the fold and,
+   at 900px wide, above the action bar. 8rem is the height of the words. */
 @media (min-width: 900px) and (max-height: 899px) {
   main > section#boxes {
     min-height: 0;
     padding-block: calc(var(--nav) + var(--s-6)) calc(var(--bar) + var(--s-5));
   }
   #boxes .boxes {
-    height: calc(100svh - var(--nav) - var(--bar) - var(--s-6) - var(--s-5));
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'head head' 'rolls box';
+    max-width: calc((100svh - var(--nav) - var(--bar) - var(--s-6) - var(--s-5) - 8rem) * 8 / 3 + var(--gutter));
+    margin-inline: auto;
   }
-  #boxes .boxes__tall,
-  #boxes .boxes__small-a,
-  #boxes .boxes__small-b { align-self: stretch; min-height: 0; }
-  #boxes .boxes__tall .boxes__frame,
-  #boxes .boxes__small-a .boxes__frame,
-  #boxes .boxes__small-b .boxes__frame { aspect-ratio: auto; height: 100%; }
-  #boxes .boxes__tall img { object-position: 50% 0; }
+  #boxes .boxes__head { gap: var(--s-3); margin-block-end: 0; padding-inline-end: 0; }
+  #boxes .boxes__head p { max-width: none; }
+  #boxes .boxes__rolls .boxes__frame { aspect-ratio: 4 / 3; height: auto; }
+}
+/* From 1200px such a screen is wide enough for the words to stand in a column of their own, on the
+   pictures' top edge, and to end above the pictures' foot. */
+@media (min-width: 1200px) and (max-height: 899px) {
+  #boxes .boxes {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.2fr);
+    grid-template-areas: 'head rolls box';
+    max-width: none;
+  }
+  #boxes .boxes__head { align-self: start; }
 }
 
 /* Hover (taste rule 5): the photograph zooms inside its frame, on the snappy spring. */

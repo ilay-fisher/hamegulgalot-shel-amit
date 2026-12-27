@@ -1,5 +1,5 @@
 /**
- * The hero's picture (DECISIONS D2, D18, D19): the WebGL roll, or the still of one box under reduced
+ * The hero's picture (DECISIONS D2, D18, D19): the WebGL roll, or the still of the rolls under reduced
  * motion, without WebGL2 and whenever the scene fails to load, start, link or keep its context. The scene is a lazy chunk; this component links it
  * to the scroll and owns the pause button, which appears with the drawn slice. The box has the same
  * size in every state and rests quietly while the scene loads, so nothing shifts or swaps.
@@ -110,7 +110,7 @@ export function HeroVisual() {
   return (
     <div ref={box} className="hero__media hero-visual" data-hero-visual={state}>
       {mode === 'still' ? (
-        <Photo id="box-top" priority sizes="(max-width: 1023px) 100vw, 640px" />
+        <Photo id="rolls" priority sizes="(max-width: 1023px) 100vw, 640px" />
       ) : (
         scene &&
         drawn && (

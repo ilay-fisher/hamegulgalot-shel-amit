@@ -36,7 +36,7 @@ const noWebGL = (page: Page) =>
 async function expectStill(page: Page) {
   const visual = page.locator('[data-hero-visual]');
   await expect(visual).toHaveAttribute('data-hero-visual', 'still');
-  const img = visual.getByRole('img', { name: copy.alts.singleBox });
+  const img = visual.getByRole('img', { name: copy.alts.rolls });
   await expect(img).toBeVisible();
   await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('section.hero canvas')).toHaveCount(0);
@@ -288,4 +288,52 @@ test('keeps the entry bundle within its limit in the GitHub Pages build', () => 
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+// D34: the still is a group of rolls; no screen shape may crop it.
+for (const [width, height] of [[320, 640], [390, 844], [430, 932], [768, 1024], [844, 390], [900, 600], [1280, 600], [1440, 900], [1920, 960]] as const) {
+  test(`draws the whole still, uncropped and inside the visual, at ${width}x${height}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await expectStill(page);
+    const r = await page.locator('[data-hero-visual] img').evaluate((img: HTMLImageElement) => {
+      const box = img.getBoundingClientRect();
+      const visual = img.closest('[data-hero-visual]')!.getBoundingClientRect();
+      return {
+        ratio: box.width / box.height - img.naturalWidth / img.naturalHeight,
+        outside: Math.max(visual.left - box.left, box.right - visual.right, visual.top - box.top, box.bottom - visual.bottom),
+        height: box.height,
+      };
+    });
+    expect(Math.abs(r.ratio), 'the picture keeps its own shape').toBeLessThan(0.02);
+    expect(r.outside).toBeLessThanOrEqual(1);
+    expect(r.height).toBeGreaterThan(100);
+  });
+}
+
+for (const [width, height] of [[900, 600], [1280, 600], [1280, 720], [1440, 900]] as const) {
+  test(`puts the still's outer edge on the gutter at ${width}x${height}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await expectStill(page);
+    const offset = await page
+      .locator('[data-hero-visual] img')
+      .evaluate((img) => img.getBoundingClientRect().left - img.closest('.hero__frame')!.getBoundingClientRect().left);
+    expect(Math.abs(offset)).toBeLessThanOrEqual(1);
+  });
+}
+
+test('gives the still what a small phone can spare, with the button visible', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page);
+  await expectStill(page);
+  const img = (await page.locator('[data-hero-visual] img').boundingBox())!;
+  const button = (await page.locator('.hero .btn').boundingBox())!;
+  expect(img.height).toBeGreaterThanOrEqual(200);
+  expect(button.y + button.height).toBeLessThanOrEqual(img.y);
+  // Above the action bar, which covers the foot of the first screen.
+  expect(img.y + img.height).toBeLessThanOrEqual(640 - 64);
 });
