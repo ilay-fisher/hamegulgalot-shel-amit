@@ -13,14 +13,19 @@ const PAGES = [
 
 const SIZES = [
   [320, 640],
-  [360, 740],
+  [360, 640],
   [390, 844],
   [768, 1024],
   [844, 390],
+  [1024, 600],
   [1024, 768],
+  [1199, 700],
+  [1200, 700],
+  [1280, 600],
   [1280, 720],
+  [1280, 800],
   [1440, 900],
-  [1920, 1080],
+  [1920, 960],
 ] as const;
 
 async function open(page: Page, path: string) {
@@ -167,3 +172,52 @@ for (const [name, path] of PAGES) {
     }
   });
 }
+
+test('home: Trust words end level with or above the picture beside them', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the sizes are set here');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, './');
+  for (const [width, height] of SIZES.filter(([w]) => w >= 1024)) {
+    await page.setViewportSize({ width, height });
+    const below = await page.evaluate(() => {
+      const bottom = (s: string) => document.querySelector(s)!.getBoundingClientRect().bottom;
+      return bottom('#trust .trust__words') - bottom('#trust .trust__picture img');
+    });
+    expect(below, `${width}x${height}`).toBeLessThanOrEqual(1);
+  }
+});
+
+test('home: no heading or promise leaves one word alone on its last line', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'the sizes are set here');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, './');
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    const alone = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('h1,h2,h3,#trust li,#boxes .boxes__head p')]
+        .filter((el) => {
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const rows: number[] = [];
+          let top = -Infinity;
+          for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null)
+            for (const word of n.data.matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(n, word.index);
+              range.setEnd(n, word.index + word[0].length);
+              const box = range.getClientRects()[0];
+              if (!box) continue;
+              if (Math.abs(box.top - top) > 8) {
+                rows.push(0);
+                top = box.top;
+              }
+              rows[rows.length - 1]! += 1;
+            }
+          return rows.length > 1 && rows.at(-1) === 1;
+        })
+        .map((el) => el.textContent),
+    );
+    expect(alone, `${width}x${height}`).toEqual([]);
+  }
+});
