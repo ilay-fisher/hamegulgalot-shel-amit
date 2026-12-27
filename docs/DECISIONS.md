@@ -255,3 +255,8 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 ## D40 — Corrections from the native Hebrew read (2026-12-27)
 **Choice:** Closing button "שלחו הודעה בוואטסאפ"; step 2 "מורחים את הקרם בשכבה אחידה, מקצה לקצה."; step 3 begins "מהדקים לגליל ופורסים."; Boxes text "בקופסה שקופה וסגורה, עם מדבקת Hand Made."; picture descriptions say slices where the picture shows slices; the menu's hidden name is "ניווט ראשי".
 **Kept:** "הכנה ביתית תוך הקפדה על היגיינה" is the owner's required statement. "ארוזות ומחכות לכם" stays unless the owner says that the rolls are only made to order.
+
+## D41 — A static block when the site's code does not load (2026-12-27)
+**Situation:** Without JavaScript, or when a script file failed to load, both pages were blank.
+**Choice:** PR 13 adds a small block with the name, the kashrut line, the WhatsApp button and the phone number, built from the same texts as the site. It is inserted only with JavaScript off or when a module script fails to load.
+**Accepted limits:** A script that never answers, or that loads and then throws, still leaves a blank page. A failing module script that somebody else injects into the working page would add the block below the site; the site itself has no such script.
