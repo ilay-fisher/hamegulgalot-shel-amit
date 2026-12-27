@@ -138,11 +138,35 @@ describe('getting ready without blocking', () => {
   it('is abandoned cleanly when the caller has gone', async () => {
     const container = document.createElement('div');
     const renderer = fake();
-    const scene = await createRollScene({ container, loadTexture, createRenderer: () => renderer, isCancelled: () => true });
+    const gone = new AbortController();
+    gone.abort();
+    const scene = await createRollScene({ container, loadTexture, createRenderer: () => renderer, signal: gone.signal });
     expect(scene).toBeNull();
     expect(container.querySelector('canvas')).toBeNull();
     expect(renderer.render).not.toHaveBeenCalled();
+  });
+
+  it('is released at once when given up while a picture never answers, and a late one is freed', async () => {
+    const container = document.createElement('div');
+    const renderer = fake();
+    const waiting: ((t: THREE.Texture) => void)[] = [];
+    const hung = () => new Promise<THREE.Texture>((resolve) => waiting.push(resolve));
+    const limit = new AbortController();
+    const made = createRollScene({ container, createRenderer: () => renderer, loadTexture: hung, signal: limit.signal });
+    await vi.waitFor(() => expect(waiting).toHaveLength(2));
+    limit.abort();
+    expect(await made).toBeNull();
+    expect(container.querySelector('canvas')).toBeNull();
     expect(renderer.dispose).toHaveBeenCalledOnce();
+
+    const late = [new THREE.Texture(), new THREE.Texture()];
+    const freed = late.map((t) => vi.spyOn(t, 'dispose'));
+    waiting.forEach((resolve, i) => resolve(late[i]!));
+    await vi.waitFor(() => freed.forEach((dispose) => expect(dispose).toHaveBeenCalled()));
+    run(500);
+    expect(renderer.render).not.toHaveBeenCalled();
+    expect(renderer.dispose).toHaveBeenCalledOnce();
+    expect(container.querySelector('canvas')).toBeNull();
   });
 });
 

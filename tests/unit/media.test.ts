@@ -13,6 +13,8 @@ import { placedAlpha, placedMask } from '../../scripts/media/compose.mjs';
 import { draw, rim } from '../../scripts/media/draw.mjs';
 import { OUTLINES } from '../../scripts/media/outlines.mjs';
 import { swapInto, videoKey } from '../../scripts/media/output.mjs';
+import { OUTLINE, UV_HALF_HEIGHT, UV_HALF_WIDTH } from '../../src/gl/rollOutline';
+import { WALL } from '../../src/gl/sliceGeometry';
 import { PICTURES } from '../../scripts/media/pictures.mjs';
 
 interface Entry {
@@ -528,6 +530,58 @@ describe('the textures of the 3D roll', () => {
     }
     const middle = ends.map(median);
     expect(Math.max(...middle) - Math.min(...middle)).toBeLessThan(9);
+  });
+
+  /** The cut face, read at a place given in the scene units of the outline. */
+  const faceAt = async () => {
+    const { data, info } = await read('face');
+    return (x: number, y: number) => {
+      const u = Math.round((x / (2 * UV_HALF_WIDTH) + 0.5) * (info.width - 1));
+      const v = Math.round((0.5 - y / (2 * UV_HALF_HEIGHT)) * (info.height - 1));
+      const i = (v * info.width + u) * 3;
+      return luma(data[i]!, data[i + 1]!, data[i + 2]!);
+    };
+  };
+
+  it('fits the outline: dough at the rim all the way round, the filling just inside it', async () => {
+    const at = await faceAt();
+    let dough = 0;
+    let filled = 0;
+    OUTLINE.forEach(([x, y], i) => {
+      const [ax, ay] = OUTLINE[(i + OUTLINE.length - 1) % OUTLINE.length]!;
+      const [bx, by] = OUTLINE[(i + 1) % OUTLINE.length]!;
+      const length = Math.hypot(bx - ax, by - ay);
+      // Inwards, for a counter-clockwise outline.
+      const [nx, ny] = [-(by - ay) / length, (bx - ax) / length];
+      if (at(x + nx * 0.03, y + ny * 0.03) < 90) dough++;
+      if (Array.from({ length: 30 }, (_, d) => at(x + nx * d * 0.015, y + ny * d * 0.015)).some((v) => v > 160)) filled++;
+    });
+    expect(dough / OUTLINE.length).toBeGreaterThan(0.95);
+    expect(filled / OUTLINE.length).toBeGreaterThan(0.85);
+  });
+
+  it('has the spiral: cream and dough take turns along the middle lines', async () => {
+    const at = await faceAt();
+    for (const line of [
+      (t: number) => at(t * UV_HALF_WIDTH, 0),
+      (t: number) => at(0, t * UV_HALF_HEIGHT),
+    ]) {
+      const kinds = Array.from({ length: 400 }, (_, i) => line((i / 399) * 1.9 - 0.95))
+        .filter((v) => v < 80 || v > 160)
+        .map((v) => v > 160);
+      const changes = kinds.filter((v, i) => i && v !== kinds[i - 1]).length;
+      expect(changes).toBeGreaterThanOrEqual(6);
+    }
+  });
+
+  it('gives the crust the same scale along the wall and across it', async () => {
+    const meta = await sharp(file('crust')).metadata();
+    const along = meta.width / WALL.around;
+    const across = meta.height / WALL.across;
+    expect(along / across).toBeGreaterThan(0.97);
+    expect(along / across).toBeLessThan(1.03);
+    // At least the grain the photographs hold.
+    expect(across).toBeGreaterThan(100);
   });
 
   it('has dark crust that wraps around without a seam', async () => {
