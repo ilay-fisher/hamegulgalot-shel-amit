@@ -220,7 +220,7 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 
 ## D35 — Suez One for the name and the headings (owner's answer, 2026-12-27)
 **Owner's words:** "also change the font", and, from a trial of the real page in four fonts: "Suez One".
-**Choice:** Suez One replaces Frank Ruhl Libre wherever the display font is used (the name, the headings, the kashrut lines, the phone number). Assistant stays for the running text, the buttons and the menu. This replaces the heading font of D14 and D18; the rest of both decisions stays.
+**Choice:** Suez One replaces Frank Ruhl Libre wherever the display font is used (the name, the headings, the kashrut lines). Assistant stays for the running text, the buttons and the menu, and it also sets the phone number: the zero of Suez One is short and round, so 055 reads like "o55". This replaces the heading font of D14 and D18; the rest of both decisions stays.
 - Suez One has one weight, 400. The browser may not thicken it artificially, so every use of the display font asks for 400.
 - The font is self-hosted from `@fontsource/suez-one` (licence OFL-1.1), like the others.
 **Alternatives shown:** Fredoka (rounder, more childish), Secular One (plainer), Rubik (common, and it would also change the running text).
