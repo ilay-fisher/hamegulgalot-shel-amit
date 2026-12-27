@@ -4,7 +4,7 @@
  * kept behind the slice, so the spiral is never covered. Drawing is in `rollScene.ts`.
  */
 import { rng } from './rng';
-import { HALF_HEIGHT, HALF_WIDTH } from './spiral';
+import { HALF_HEIGHT, HALF_WIDTH } from './rollOutline';
 
 /** Largest distance of a resting crumb, measured in oval radii. */
 export const MAX_RADIUS = 2.1;

@@ -1,10 +1,10 @@
 /**
- * The hero's WebGL scene (DECISIONS D2, D19): one rolled slice, crumbs flying around it and a contact
+ * The hero's WebGL scene (DECISIONS D2, D19, D39): one rolled slice, made from the photographs, crumbs flying around it and a contact
  * shadow on a transparent canvas. The stage duties (capped DPR, resize, pause off screen or in a
  * hidden tab, context loss, disposal) are ported from ilay-fisher-portfolio `lib/glStage.ts`.
  *
  * Imported only through a dynamic import, so three.js stays out of the entry bundle. Getting ready is
- * split into short tasks (textures, scene, shader compile, uploads) with the browser free in between,
+ * split into short tasks (photo textures, scene, shader compile, uploads) with the browser free in between,
  * so the page stays responsive. It draws on demand: a frame is requested only while something moves. State is mirrored to `data-*` attributes
  * of the container for the e2e tests.
  */
@@ -17,11 +17,13 @@ import {
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
+  Vector3,
   WebGLRenderer,
   type BufferGeometry,
   type Camera,
@@ -30,16 +32,14 @@ import {
 import { createLogger } from '../lib/logger';
 import { isAtRest, SPRING_SOFT, springStep, type SpringState } from '../lib/spring';
 import { crumbCount, crumbPosition, layoutCrumbs } from './crumbs';
-import { buildSliceGeometry, THICKNESS } from './sliceGeometry';
-import { HALF_HEIGHT, HALF_WIDTH } from './spiral';
-import { cappedDpr, crumbScale, faceTextureWidth, scrollYaw, shadowHeight, shouldRun } from './stageLogic';
-import { doughTexture, faceColourTexture, faceRoughTexture, shadowTexture } from './textures';
+import { BOB, fitAt, fitScales, FOV, IDLE_YAW, LEAN, placeCamera, restView, rollRotation } from './framing';
+import { buildSliceGeometry, hullPoints, THICKNESS } from './sliceGeometry';
+import { HALF_WIDTH, OUTLINE } from './rollOutline';
+import { cappedDpr, crumbScale, scrollYaw, shadowHeight, shouldRun } from './stageLogic';
+import { loadRollTextures, shadowTexture, type LoadTexture } from './textures';
 
 const log = createLogger('rollscene');
 
-const FOV = 26;
-/** Room left around the oval for the crumbs, in scene units. */
-const CRUMB_ROOM = 0.55;
 /** A shader compile that has not reported back by now is left to the first frame. */
 const COMPILE_TIMEOUT_MS = 4000;
 
@@ -71,14 +71,16 @@ export interface RollSceneOptions {
   enterDelayMs?: number;
   /** The slice is on screen for the first time. */
   onFirstFrame?: () => void;
-  /** Asked between the steps of getting ready: true abandons the scene. */
-  isCancelled?: () => boolean;
+  /** Aborted when the caller gives up (gone, or out of time): a scene still getting ready is abandoned. */
+  signal?: AbortSignal;
   /** A shader did not compile or link: show the still. */
   onShaderError?: () => void;
   /** The browser dropped the context: show the still. */
   onContextLost?: () => void;
   /** Replaced in tests. Returns null when no context can be made. */
   createRenderer?: (canvas: HTMLCanvasElement) => RendererLike | null;
+  /** Replaced in tests. Rejects when a picture does not load. */
+  loadTexture?: LoadTexture;
 }
 
 /** A mounted scene. */
@@ -116,21 +118,22 @@ function lumpy<T extends BufferGeometry>(geometry: T): T {
 /** Gives the browser a turn between two pieces of work. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/** The painted textures and the flag the context-loss listener raises. */
+/** The textures of the scene: two from the photographs and the painted shadow. */
 interface Prepared {
   faceMap: Texture;
-  roughMap: Texture;
-  doughMap: Texture;
+  crustMap: Texture;
   shadowMap: Texture;
 }
 
 /**
  * Builds and starts the scene. Resolves to null when WebGL2 cannot be used (show the still), when a
- * shader does not link, when the context is lost while getting ready, or when the caller cancelled.
+ * shader does not link, when the context is lost while getting ready, or when the caller's signal
+ * aborted, which releases the scene at once even while a picture has still not answered.
  * Rejects, leaving no canvas behind, when a step throws.
  */
 export async function createRollScene(opts: RollSceneOptions): Promise<RollScene | null> {
-  const { container } = opts;
+  const { container, signal } = opts;
+  if (signal?.aborted) return null;
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.opacity = '0';
@@ -168,28 +171,32 @@ export async function createRollScene(opts: RollSceneOptions): Promise<RollScene
     log.info('abandoned before the first frame');
     return null;
   };
-  const abandoned = () => context.lost || (opts.isCancelled?.() ?? false);
+  const abandoned = () => context.lost || (signal?.aborted ?? false);
+  // The pictures are the one step with no end of its own, so only they are raced against the signal.
+  const givenUp = new Promise<null>((resolve) => signal?.addEventListener('abort', () => resolve(null), { once: true }));
 
   const prepare = async (): Promise<RollScene | null> => {
-    const faceWidth = faceTextureWidth(window.innerWidth);
-    const paint = async (make: () => Texture) => {
-      await breathe();
-      if (abandoned()) return false;
-      textures.push(make());
-      return true;
-    };
-    const painted =
-      (await paint(() => faceColourTexture(faceWidth))) &&
-      // Relief and shine need less detail than colour.
-      (await paint(() => faceRoughTexture(faceWidth / 2))) &&
-      (await paint(doughTexture)) &&
-      (await paint(shadowTexture));
-    if (!painted) return abandon();
+    const loading = loadRollTextures(opts.loadTexture);
+    const loaded = await Promise.race([loading, givenUp]);
+    if (!loaded) {
+      // An answer that still comes is freed at once; nothing of it reaches the GPU.
+      loading.then(
+        ({ face, crust }) => [face, crust].forEach((t) => t.dispose()),
+        (error: unknown) => log.warn('a picture failed after the scene was given up', error),
+      );
+      return abandon();
+    }
+    const { face: faceMap, crust: crustMap } = loaded;
+    textures.push(faceMap, crustMap);
+    if (abandoned()) return abandon();
+    await breathe();
+    if (abandoned()) return abandon();
+    const shadowMap = shadowTexture();
+    textures.push(shadowMap);
     await breathe();
     if (abandoned()) return abandon();
 
-    const [faceMap, roughMap, doughMap, shadowMap] = textures as [Texture, Texture, Texture, Texture];
-    const stage = mount(opts, canvas, renderer, context, { faceMap, roughMap, doughMap, shadowMap });
+    const stage = mount(opts, canvas, renderer, context, { faceMap, crustMap, shadowMap });
     release = stage.handle.dispose;
 
     await breathe();
@@ -237,36 +244,36 @@ function mount(
   canvas: HTMLCanvasElement,
   renderer: RendererLike,
   context: { lost: boolean },
-  { faceMap, roughMap, doughMap, shadowMap }: Prepared,
+  { faceMap, crustMap, shadowMap }: Prepared,
 ) {
   const { container } = opts;
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 80);
 
   // Soft, nearly white light: warmer light turns the ivory cream tan.
-  scene.add(new HemisphereLight(0xffffff, 0xd6ccbc, 1.5));
-  const key = new DirectionalLight(0xfff7ec, 1.4);
+  scene.add(new HemisphereLight(0xffffff, 0xd6ccbc, 1.3));
+  const key = new DirectionalLight(0xfff7ec, 1.5);
   key.position.set(-4, 5, 6);
-  const fill = new DirectionalLight(0xffffff, 0.45);
+  const fill = new DirectionalLight(0xffffff, 0.35);
   fill.position.set(3, 1, 6);
-  const rim = new DirectionalLight(0xfff4e6, 0.45);
-  rim.position.set(5, 2, -2);
+  // From behind and above: it draws the rounded edge of the dark dough against the cream page.
+  const rim = new DirectionalLight(0xfff4e6, 0.9);
+  rim.position.set(5, 3, -2);
   scene.add(key, fill, rim);
 
   const sliceGeometry = buildSliceGeometry();
   const faceMaterial = new MeshStandardMaterial({
     map: faceMap,
-    roughnessMap: roughMap,
-    bumpMap: roughMap,
-    bumpScale: 3,
-    roughness: 0.92,
-    // Part of the face's colour is its own, so the cream stays pale however the slice is turned.
+    roughness: 0.78,
+    // Most of the face's colour is its own, so it stays the photograph's however the slice is turned.
     emissive: 0xffffff,
     emissiveMap: faceMap,
-    emissiveIntensity: 0.44,
+    emissiveIntensity: 0.6,
   });
-  faceMaterial.color.setScalar(0.62);
-  const doughMaterial = new MeshStandardMaterial({ map: doughMap, bumpMap: doughMap, bumpScale: 4, roughness: 0.98 });
+  faceMaterial.color.setScalar(0.42);
+  // Lambert: the crust is matte and crumbly, so it takes no shine from any angle. Its relief is the
+  // photograph's own grain.
+  const doughMaterial = new MeshLambertMaterial({ map: crustMap, bumpMap: crustMap, bumpScale: 5 });
   const slice = new Mesh(sliceGeometry, [faceMaterial, doughMaterial]);
   const roll = new Group();
   roll.add(slice);
@@ -274,13 +281,15 @@ function mount(
 
   const crumbs = layoutCrumbs(crumbCount(window.innerWidth));
   const grow = crumbScale(window.innerWidth);
-  const crumbGeometry = lumpy(new IcosahedronGeometry(1, 0));
+  const crumbGeometry = lumpy(new IcosahedronGeometry(1, 1));
   const crumbMaterial = new MeshStandardMaterial({ roughness: 1, flatShading: true });
   const cloud = new InstancedMesh(crumbGeometry, crumbMaterial, crumbs.length);
   cloud.frustumCulled = false;
-  const dark = new Color('#2b1613');
-  const cream = new Color('#efe2c8');
-  crumbs.forEach((c, i) => cloud.setColorAt(i, c.cream ? cream : dark));
+  // The tones of the crust and of the filling; the dough crumbs differ a little among themselves.
+  const dark = new Color('#43291d');
+  const cream = new Color('#ecd8b2');
+  const tone = new Color();
+  crumbs.forEach((c, i) => cloud.setColorAt(i, c.cream ? cream : tone.copy(dark).multiplyScalar(0.65 + 0.7 * ((i * 0.618) % 1))));
   scene.add(cloud);
 
   const shadowGeometry = new PlaneGeometry(1, 1);
@@ -305,6 +314,9 @@ function mount(
   let tilt = 0.5;
   let viewHalfWidth = 3;
   let viewHalfHeight = 3;
+  const hull = hullPoints();
+  /** Scale of the slice by scroll position that keeps it inside this canvas. */
+  let fit = [1];
   let entrance: SpringState = { x: 0, v: 0 };
   let pointerX: SpringState = { x: 0, v: 0 };
   let pointerY: SpringState = { x: 0, v: 0 };
@@ -312,6 +324,7 @@ function mount(
   let push: SpringState = { x: 0, v: 0 };
   const pointer = { x: 0, y: 0, active: false };
   const dummy = new Object3D();
+  const seen = new Vector3();
 
   // While paused the pointer springs are frozen, so they never ask for a frame.
   const pointerAtRest = () =>
@@ -337,17 +350,12 @@ function mount(
     const e = entrance.x;
     const away = 1 - e;
     // Two slow waves: the idle turn, and a smaller nod at another pace.
-    const idleYaw = 0.2 * Math.sin(clock * 0.5);
-    const turned = scrollYaw(scroll);
-    const lean = 0.14 * pointerX.x;
-    // At rest a three-quarter view, so the dark side wall shows how thick the slice is.
-    roll.rotation.set(
-      0.36 - 0.2 * scroll + 0.04 * Math.sin(clock * 0.37) - 0.1 * pointerY.x,
-      -0.62 + idleYaw + turned + lean - 0.3 * away,
-      tilt + 0.16 * scroll - 0.55 * away,
-    );
-    roll.position.y = 0.07 * Math.sin(clock * 0.8) - 0.9 * away;
-    roll.scale.setScalar(0.84 + 0.16 * e);
+    const sway = Math.sin(clock * 0.5);
+    const pose = { scroll, sway, nod: Math.sin(clock * 0.37), pointerX: pointerX.x, pointerY: pointerY.x, away };
+    roll.rotation.set(...rollRotation(tilt, pose));
+    roll.position.y = BOB * Math.sin(clock * 0.8) - 0.9 * away;
+    const size = fitAt(fit, scroll);
+    roll.scale.setScalar(size * (0.84 + 0.16 * e));
 
     // Pointer position on the plane of the slice, for the crumbs to move away from.
     const px = pointerX.x * viewHalfWidth;
@@ -367,7 +375,9 @@ function mount(
       dummy.position.set(x + pointerX.x * p.z * 0.12, y + pointerY.x * p.z * 0.12, p.z);
       dummy.rotation.set(c.phase + clock * c.speed * 5, c.phase * 2 + clock * c.speed * 3, 0);
       // A crumb shrinks away before it reaches the edge of the canvas, so none is ever cut in half.
-      const edge = Math.max(Math.abs(x) / viewHalfWidth, Math.abs(y - 0.1) / viewHalfHeight);
+      // Judged where the camera sees it: a near crumb stands further out than a far one.
+      seen.copy(dummy.position).project(camera);
+      const edge = Math.max(Math.abs(seen.x), Math.abs(seen.y));
       const inside = Math.min(1, Math.max(0, (0.96 - edge) / 0.1));
       dummy.scale
         .set(c.size * (1 + 0.5 * Math.sin(c.phase)), c.size * (0.7 + 0.25 * Math.cos(c.phase * 3)), c.size * 0.8)
@@ -377,18 +387,19 @@ function mount(
     });
     cloud.instanceMatrix.needsUpdate = true;
 
-    const lowest = Math.abs(Math.sin(tilt)) * HALF_WIDTH + Math.cos(tilt) * HALF_HEIGHT + THICKNESS * 0.2;
+    // The lowest point of the tilted outline itself: its ends are rounded, so a box would hang too low.
+    const lowest = (-Math.min(...OUTLINE.map(([x, y]) => x * sin + y * cos)) + THICKNESS * 0.2) * size;
     shadow.position.set(0.15, shadowHeight(lowest, viewHalfHeight), -0.1);
-    shadow.scale.set(HALF_WIDTH * 2 * (0.82 - roll.position.y * 0.3), 1.9, 1);
+    shadow.scale.set(HALF_WIDTH * 2 * (0.82 - roll.position.y * 0.3) * size, 1.9 * size, 1);
     shadowMaterial.opacity = e;
 
     canvas.style.opacity = String(Math.min(1, Math.max(0, e * 1.8)));
     renderer.render(scene, camera);
     frame += 1;
     container.dataset.frame = String(frame);
-    container.dataset.rollIdle = idleYaw.toFixed(4);
-    container.dataset.rollScroll = turned.toFixed(3);
-    container.dataset.rollPointer = lean.toFixed(3);
+    container.dataset.rollIdle = (IDLE_YAW * sway).toFixed(4);
+    container.dataset.rollScroll = scrollYaw(scroll).toFixed(3);
+    container.dataset.rollPointer = (LEAN * pointerX.x).toFixed(3);
     if (!drawn && e * 1.8 >= 1) {
       drawn = true;
       opts.onFirstFrame?.();
@@ -430,20 +441,14 @@ function mount(
     const width = container.clientWidth || 1;
     const height = container.clientHeight || 1;
     const aspect = width / height;
-    // A wide box gets a flatter slice, a tall one a steeper slice, so it stays large in both.
-    tilt = aspect > 1.45 ? 0.2 : aspect > 1 ? 0.34 : 0.52;
-    const a = HALF_WIDTH + CRUMB_ROOM * 0.7;
-    const b = HALF_HEIGHT + CRUMB_ROOM + THICKNESS * 0.18;
-    const needX = Math.hypot(a * Math.cos(tilt), b * Math.sin(tilt));
-    const needY = Math.hypot(a * Math.sin(tilt), b * Math.cos(tilt)) + 0.2;
-    const half = Math.tan((FOV * Math.PI) / 360);
-    const distance = Math.max(needY / half, needX / (half * aspect));
-    viewHalfHeight = distance * half;
+    const view = restView(aspect);
+    tilt = view.tilt;
+    fit = fitScales(hull, aspect);
+    viewHalfHeight = view.distance * Math.tan((FOV * Math.PI) / 360);
     viewHalfWidth = viewHalfHeight * aspect;
     camera.aspect = aspect;
-    camera.position.set(0, distance * 0.2, distance * 0.98);
-    camera.lookAt(0, -0.1, 0);
-    camera.updateProjectionMatrix();
+    placeCamera(camera, view.distance);
+    camera.updateMatrixWorld();
     renderer.setPixelRatio(cappedDpr(window.devicePixelRatio));
     renderer.setSize(width, height, false);
     log.debug('resize', { width, height });
@@ -556,7 +561,7 @@ function mount(
       detach();
       for (const g of [sliceGeometry, crumbGeometry, shadowGeometry]) g.dispose();
       for (const m of [faceMaterial, doughMaterial, crumbMaterial, shadowMaterial]) m.dispose();
-      for (const t of [faceMap, roughMap, doughMap, shadowMap]) t.dispose();
+      for (const t of [faceMap, crustMap, shadowMap]) t.dispose();
       cloud.dispose();
       renderer.dispose();
       // Asking a lost context to lose itself again only prints a warning.

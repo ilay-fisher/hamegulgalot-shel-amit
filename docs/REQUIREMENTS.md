@@ -27,7 +27,7 @@ Each requirement has testable acceptance criteria. `OPEN` marks a gap that only 
 - No price, box size, flavour list or delivery area appears anywhere (D3).
 
 ## R5 — 3D roll hero with crumbs
-- A real-time three.js scene shows one rolled slice with a visible chocolate/cream spiral that matches the photos (dark cocoa outside, beige cream, 3–4 turns, oval cross-section).
+- A real-time three.js scene shows one rolled slice with a visible chocolate/cream spiral that matches the photos (dark cocoa outside, beige cream). The slice is the real one (D39): a long, uneven outline with one flatter side, taken from the owner's photo, and its spiral of about two turns.
 - Crumbs float within a radius around the roll; they react to scroll or pointer.
 - The roll enters once on load and rotates with scroll progress through the hero.
 - Fallback: with `prefers-reduced-motion`, without WebGL, or on a context loss the hero shows a still (a graded real photo) and no canvas error reaches the console.

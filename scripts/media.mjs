@@ -1,7 +1,8 @@
 // Turns the owner's originals into the site's media (R2, DECISIONS D4, D34): AVIF/WebP/JPEG at two
 // widths, the share image public/og.jpg, and a muted MP4/WebM loop with poster. The product pictures
 // are cut out with the committed masks and put on the caramel ground (scripts/media/compose.mjs); the
-// coffee and cutting-board pictures are tight crops with one warm grade.
+// coffee and cutting-board pictures are tight crops with one warm grade. The textures and outline of
+// the 3D roll come from the same originals (scripts/media/roll.mjs, D39).
 // The originals are gitignored; point MEDIA_INPUT at the folder that holds photos/ and video/.
 //   MEDIA_INPUT=/path/to/input npm run media
 import { execFileSync } from 'node:child_process';
@@ -11,6 +12,7 @@ import sharp from 'sharp';
 import { compose } from './media/compose.mjs';
 import { swapInto, videoKey } from './media/output.mjs';
 import { PICTURES } from './media/pictures.mjs';
+import { roll } from './media/roll.mjs';
 
 const input = resolve(process.env.MEDIA_INPUT ?? 'input');
 const out = resolve('public/media');
@@ -19,9 +21,9 @@ const say = (msg) => process.stdout.write(`media: ${msg}\n`);
 /** Alt texts, word for word from docs/COPY.md "Image alt texts". */
 const ALT = {
   process: 'קרם קינדר נמרח על עלה של בצק שוקולד',
-  coffee: 'שתי מגולגלות על צלחת ליד כוס קפה',
-  rolls: 'מגולגלות שוקולד פרוסות עם ספירלה של קרם קינדר',
-  singleBox: 'מגולגלות מסודרות בקופסה שקופה',
+  coffee: 'שתי פרוסות מגולגלת על צלחת קטנה ליד כוס קפה',
+  rolls: 'פרוסות מגולגלת שוקולד עם ספירלות של קרם קינדר',
+  singleBox: 'פרוסות מגולגלת בקופסה שקופה עם מדבקת Hand Made',
   slice: 'פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר',
   processSlice: 'מגולגלת שוקולד חתוכה לפרוסות על קרש חיתוך',
 };
@@ -143,7 +145,7 @@ if (!existsSync(join(input, 'photos'))) {
 // Both are built outside public and swapped in together at the end.
 await swapInto(
   out,
-  async (dir, [og]) => {
+  async (dir, [og, outline]) => {
     const manifest = {};
     for (const [id, spec] of Object.entries(STILLS)) {
       manifest[id] = await still(dir, id, spec);
@@ -151,9 +153,11 @@ await swapInto(
     }
     await (await composed('og')).image().jpeg({ quality: 80, mozjpeg: true }).toFile(og);
     say('og.jpg');
+    await roll(join(input, 'photos'), dir, outline);
+    say('3D roll textures');
     manifest.process = video(dir);
     say('process video');
     writeFileSync(join(dir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   },
-  { work: resolve('.media-work'), files: [resolve('public/og.jpg')] },
+  { work: resolve('.media-work'), files: [resolve('public/og.jpg'), resolve('src/gl/rollOutline.ts')] },
 );

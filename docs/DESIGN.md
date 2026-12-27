@@ -42,6 +42,10 @@ The brand mark is the `ring`.
 - Footer `footer-dark`. Close: the `#closing` section followed by the footer (PLAN keeps them apart).
 
 ## Motion
+The hero's 3D roll is the owner's own slice: cut face, outline and crust come from the photographs
+(`scripts/media/roll.mjs`, DECISIONS D39); nothing on it is painted. Its pause button shows only under
+keyboard focus.
+
 Two springs (`--spring-soft`, `--spring-snappy`) generated from `src/lib/spring.ts`. The hero enters
 once; headings reveal once (D6); buttons press. Lenis runs on the GSAP ticker. Reduced motion turns
 all of it off. Moments dealt for WS2: `picture-develops` (film) and `photo-chapters`.

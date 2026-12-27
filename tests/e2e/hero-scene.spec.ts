@@ -69,6 +69,67 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
   });
 }
 
+/** Whether the pause button paints anything or catches the pointer where it would stand (D39). */
+const buttonState = (page: Page) =>
+  page.locator('section.hero button').evaluate((b) => {
+    const box = b.getBoundingClientRect();
+    const frame = b.parentElement!.getBoundingClientRect();
+    // The whole corner it takes under keyboard focus, with room to spare.
+    const hits = [8, 30, 56].flatMap((dx) =>
+      [8, 30, 56].map((dy) => document.elementFromPoint(frame.left + dx, frame.top + dy)),
+    );
+    return {
+      width: box.width,
+      height: box.height,
+      opacity: getComputedStyle(b).opacity,
+      caught: hits.some((el) => el === b || b.contains(el)),
+    };
+  });
+
+const HIDDEN = { width: 1, height: 1, opacity: '0', caught: false };
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`@gl-heavy never shows the pause button to mouse or touch visitors at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    expect(await buttonState(page)).toEqual(HIDDEN);
+    const box = (await visual(page).boundingBox())!;
+    const before = await attr(page, 'data-roll-idle');
+    for (const [x, y] of [[0.05, 0.08], [0.5, 0.5], [0.95, 0.08]] as const) {
+      await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    }
+    await page.locator('h1').click();
+    expect(await buttonState(page)).toEqual(HIDDEN);
+    await expect.poll(() => attr(page, 'data-roll-idle'), { message: 'no click pauses it' }).not.toBe(before);
+    await expect(page.getByRole('button', { name: copy.hero.motionPause })).toHaveCount(1);
+  });
+}
+
+test('@gl-heavy shows the pause button only while it has keyboard focus', async ({ page }) => {
+  await open(page);
+  await page.locator('section.hero a.link').focus();
+  await page.keyboard.press('Tab');
+  const shown = await buttonState(page);
+  expect(shown).toMatchObject({ opacity: '1', caught: true });
+  expect(Math.min(shown.width, shown.height)).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Tab');
+  expect(await buttonState(page)).toEqual(HIDDEN);
+});
+
+for (const name of ['roll-face', 'roll-crust']) {
+  test(`@gl-heavy shows the still when ${name} does not load`, async ({ page }) => {
+    await page.route(`**/media/${name}.webp`, (route) => route.abort());
+    const warnings: string[] = [];
+    page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
+    await page.goto('./');
+    await expect(visual(page)).toHaveAttribute('data-hero-visual', 'still', { timeout: 30_000 });
+    await expect(visual(page).getByRole('img', { name: copy.alts.rolls })).toBeVisible();
+    await expect(page.locator('section.hero canvas')).toHaveCount(0);
+    await expect(page.locator('section.hero button')).toHaveCount(0);
+    expect(warnings.join('\n')).toContain(name);
+  });
+}
+
 test('@gl-heavy shows the whole focus ring of the pause button', async ({ page }) => {
   await open(page);
   const pause = page.getByRole('button', { name: copy.hero.motionPause });
@@ -89,8 +150,6 @@ test('@gl-heavy the pause button stops the idle motion from the keyboard and sta
   const errors = watchErrors(page);
   await open(page);
   const pause = page.getByRole('button', { name: copy.hero.motionPause });
-  const box = (await pause.boundingBox())!;
-  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   const first = await attr(page, 'data-roll-idle');
   await expect.poll(() => attr(page, 'data-roll-idle'), { message: 'it moves' }).not.toBe(first);
 

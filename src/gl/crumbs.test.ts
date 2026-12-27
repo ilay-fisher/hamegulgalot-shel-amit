@@ -1,7 +1,7 @@
 /** R5: crumbs float within a radius around the roll; fewer on small screens; never over the spiral. */
 import { describe, expect, it } from 'vitest';
 import { crumbCount, crumbPosition, layoutCrumbs, MAX_RADIUS } from './crumbs';
-import { HALF_HEIGHT, HALF_WIDTH } from './spiral';
+import { HALF_HEIGHT, HALF_WIDTH } from './rollOutline';
 
 const radius = (p: { x: number; y: number }) => Math.hypot(p.x / HALF_WIDTH, p.y / HALF_HEIGHT);
 

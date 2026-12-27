@@ -3,8 +3,21 @@
  * portfolio's hero `logic/mode.ts`.
  */
 
+/**
+ * How long the scene may take to get ready, its chunk and pictures included, before the still is
+ * shown instead. Together they are under 200 kB, so a phone on 10 kB a second is still in time;
+ * beyond this a visitor has long been looking at an empty stage.
+ */
+export const SCENE_TIME_LIMIT_MS = 20_000;
+
 /** Why the scene could not run after it was chosen. */
-export type HeroFailure = 'load-error' | 'start-failed' | 'shader-failed' | 'context-failed' | 'context-lost';
+export type HeroFailure =
+  | 'load-error'
+  | 'start-failed'
+  | 'shader-failed'
+  | 'context-failed'
+  | 'context-lost'
+  | 'timed-out';
 
 /** The decision and its reason, which is logged. */
 export interface HeroMode {

@@ -50,14 +50,6 @@ export function scrollYaw(progress: number): number {
   return SCROLL_TURN * (1 - (1 - p) ** 1.6);
 }
 
-/**
- * Width in pixels of the painted cut face. Below the desktop breakpoint the slice is never wider than
- * this on screen at the capped DPR, and the smaller canvas paints and uploads several times faster.
- */
-export function faceTextureWidth(viewportWidth: number): number {
-  return viewportWidth < 1024 ? 768 : 1280;
-}
-
 /** Crumb size factor: on a phone the scene is small and unscaled crumbs read as dust. */
 export function crumbScale(viewportWidth: number): number {
   return viewportWidth < 600 ? 1.6 : 1;

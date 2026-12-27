@@ -13,6 +13,7 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - links: `איך זה נעשה` · `כשרות והיגיינה` · `ליד הקפה`
 - nav CTA: `להזמנה בוואטסאפ`
 - skip link: `דילוג לתוכן הראשי`
+- menu accessible name (hidden, D40): `ניווט ראשי`
 
 ## WhatsApp
 - prefilled message: `היי עמית, אשמח להזמין מגולגלות`
@@ -31,8 +32,8 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 ## §2 How it is made
 - h2: `ככה מגלגלים מגולגלת`
 - step 1 title: `עלה בצק שוקולד` — text: `מרדדים בצק שוקולד כהה לעלה דק ואחיד.`
-- step 2 title: `שכבה של קרם קינדר` — text: `מורחים את הקרם ביד, מקצה לקצה.`
-- step 3 title: `מגלגלים ופורסים` — text: `מגלגלים לגליל ופורסים. בכל פרוסה מחכה ספירלה.`
+- step 2 title: `שכבה של קרם קינדר` — text: `מורחים את הקרם בשכבה אחידה, מקצה לקצה.`
+- step 3 title: `מגלגלים ופורסים` — text: `מהדקים לגליל ופורסים. בכל פרוסה מחכה ספירלה.`
 
 ## §3 Trust
 - h2: `ביתי, מוקפד, כשר`
@@ -47,12 +48,12 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 
 ## §5 Boxes
 - h2: `ארוזות ומחכות לכם`
-- text: `ארוזות בקופסה שקופה וסגורה, עם מדבקת Hand Made.` (wrap `Hand Made` in `<bdi dir="ltr">` so the Latin run and the full stop keep their order)
+- text: `בקופסה שקופה וסגורה, עם מדבקת Hand Made.` (wrap `Hand Made` in `<bdi dir="ltr">` so the Latin run and the full stop keep their order)
 
 ## §6 Closing
 - h2: `מתחשק לכם?`
 - text: `שולחים הודעה בוואטסאפ, ונסגור את הפרטים.`
-- CTA: `לשלוח הודעה בוואטסאפ`
+- CTA: `שלחו הודעה בוואטסאפ`
 - phone (inside a `dir="ltr"` island): `055-6644586`
 
 ## Footer
@@ -63,12 +64,12 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - link: `חזרה לדף הבית`
 
 ## Image alt texts
-- rolls without a box (hero still and Boxes, D34): `מגולגלות שוקולד פרוסות עם ספירלה של קרם קינדר`
+- rolls without a box (hero still and Boxes, D34): `פרוסות מגולגלת שוקולד עם ספירלות של קרם קינדר`
 - process video: `קרם קינדר נמרח על עלה של בצק שוקולד`
 - process step 1 still (first frame of the clip): same text as the process video alt above
 - process step 3 photo (sliced log, D22): `מגולגלת שוקולד חתוכה לפרוסות על קרש חיתוך`
-- coffee: `שתי מגולגלות על צלחת ליד כוס קפה`
-- single box: `מגולגלות מסודרות בקופסה שקופה`
+- coffee: `שתי פרוסות מגולגלת על צלחת קטנה ליד כוס קפה`
+- single box: `פרוסות מגולגלת בקופסה שקופה עם מדבקת Hand Made`
 - slice (Trust section, D33; replaces the glove picture): `פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר`
 
 ## Facts taken from the owner's message (exact)

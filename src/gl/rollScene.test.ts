@@ -1,4 +1,4 @@
-/** R5 and D19: the scene's loop, pause, scroll link, context loss and disposal, with a fake renderer. */
+/** R5, D19, D39: the scene's loop, pause, scroll link, textures, context loss and disposal, with a fake renderer. */
 import type { BufferGeometry, Material } from 'three';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +27,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const loadTexture = async () => new THREE.Texture();
+
 const fake = (): RendererLike => ({
   render: vi.fn(),
   setSize: vi.fn(),
@@ -38,14 +40,14 @@ const fake = (): RendererLike => ({
 async function make(extra: Partial<RollSceneOptions> = {}) {
   const container = document.createElement('div');
   const renderer = fake();
-  const scene = (await createRollScene({ container, createRenderer: () => renderer, ...extra }))!;
+  const scene = (await createRollScene({ container, loadTexture, createRenderer: () => renderer, ...extra }))!;
   return { container, renderer, scene };
 }
 
 describe('createRollScene', () => {
   it('returns null and leaves no canvas when the context cannot be created', async () => {
     const container = document.createElement('div');
-    expect(await createRollScene({ container, createRenderer: () => null })).toBeNull();
+    expect(await createRollScene({ container, loadTexture, createRenderer: () => null })).toBeNull();
     expect(container.querySelector('canvas')).toBeNull();
   });
 
@@ -136,11 +138,64 @@ describe('getting ready without blocking', () => {
   it('is abandoned cleanly when the caller has gone', async () => {
     const container = document.createElement('div');
     const renderer = fake();
-    const scene = await createRollScene({ container, createRenderer: () => renderer, isCancelled: () => true });
+    const gone = new AbortController();
+    gone.abort();
+    const scene = await createRollScene({ container, loadTexture, createRenderer: () => renderer, signal: gone.signal });
     expect(scene).toBeNull();
     expect(container.querySelector('canvas')).toBeNull();
     expect(renderer.render).not.toHaveBeenCalled();
+  });
+
+  it('is released at once when given up while a picture never answers, and a late one is freed', async () => {
+    const container = document.createElement('div');
+    const renderer = fake();
+    const waiting: ((t: THREE.Texture) => void)[] = [];
+    const hung = () => new Promise<THREE.Texture>((resolve) => waiting.push(resolve));
+    const limit = new AbortController();
+    const made = createRollScene({ container, createRenderer: () => renderer, loadTexture: hung, signal: limit.signal });
+    await vi.waitFor(() => expect(waiting).toHaveLength(2));
+    limit.abort();
+    expect(await made).toBeNull();
+    expect(container.querySelector('canvas')).toBeNull();
     expect(renderer.dispose).toHaveBeenCalledOnce();
+
+    const late = [new THREE.Texture(), new THREE.Texture()];
+    const freed = late.map((t) => vi.spyOn(t, 'dispose'));
+    waiting.forEach((resolve, i) => resolve(late[i]!));
+    await vi.waitFor(() => freed.forEach((dispose) => expect(dispose).toHaveBeenCalled()));
+    run(500);
+    expect(renderer.render).not.toHaveBeenCalled();
+    expect(renderer.dispose).toHaveBeenCalledOnce();
+    expect(container.querySelector('canvas')).toBeNull();
+  });
+});
+
+describe('the crumbs', () => {
+  it('are gone before the edge of the canvas, also those nearer to the camera than the slice', async () => {
+    const container = document.createElement('div');
+    Object.defineProperties(container, { clientWidth: { value: 300 }, clientHeight: { value: 210 } });
+    const renderer = fake();
+    const scene = (await createRollScene({ container, loadTexture, createRenderer: () => renderer }))!;
+    const matrix = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    let farthest = 0;
+    for (let step = 0; step <= 40; step++) {
+      scene.setScroll(step / 40);
+      run(500);
+      const [world, camera] = vi.mocked(renderer.render).mock.calls.at(-1)! as [THREE.Scene, THREE.Camera];
+      camera.updateMatrixWorld();
+      const cloud = world.children.find((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh)!;
+      for (let i = 0; i < cloud.count; i++) {
+        cloud.getMatrixAt(i, matrix);
+        if (size.setFromMatrixScale(matrix).x < 0.001) continue;
+        at.setFromMatrixPosition(matrix).project(camera);
+        farthest = Math.max(farthest, Math.abs(at.x), Math.abs(at.y));
+      }
+    }
+    expect(farthest).toBeGreaterThan(0.5);
+    expect(farthest).toBeLessThanOrEqual(0.96);
+    scene.dispose();
   });
 });
 
@@ -191,7 +246,7 @@ describe('when the start goes wrong', () => {
     renderer.initTexture = () => {
       throw new Error('forced');
     };
-    await expect(createRollScene({ container, createRenderer: () => renderer })).rejects.toThrow('forced');
+    await expect(createRollScene({ container, loadTexture, createRenderer: () => renderer })).rejects.toThrow('forced');
     expect(container.querySelector('canvas')).toBeNull();
     expect(renderer.dispose).toHaveBeenCalledOnce();
   });
@@ -214,7 +269,7 @@ describe('when the start goes wrong', () => {
     renderer.setSize = () => {
       throw new Error('forced');
     };
-    await expect(createRollScene({ container, createRenderer: () => renderer })).rejects.toThrow('forced');
+    await expect(createRollScene({ container, loadTexture, createRenderer: () => renderer })).rejects.toThrow('forced');
     expect(disconnected.sort()).toEqual(['IntersectionObserver', 'ResizeObserver']);
     expect(removed.mock.calls.map(([type]) => type)).toContain('visibilitychange');
     expect(container.querySelector('canvas')).toBeNull();
@@ -228,7 +283,7 @@ describe('when the start goes wrong', () => {
     renderer.getContext = () => ({ getProgramParameter: () => false, LINK_STATUS: 1 }) as unknown as WebGL2RenderingContext;
     const onShaderError = vi.fn();
     const onFirstFrame = vi.fn();
-    const scene = await createRollScene({ container, createRenderer: () => renderer, onShaderError, onFirstFrame });
+    const scene = await createRollScene({ container, loadTexture, createRenderer: () => renderer, onShaderError, onFirstFrame });
     run(500);
     expect(scene).toBeNull();
     expect(onShaderError).toHaveBeenCalledOnce();
@@ -246,5 +301,19 @@ describe('when the start goes wrong', () => {
     expect(renderer.compileAsync).not.toHaveBeenCalled();
     expect(renderer.compile).toHaveBeenCalledOnce();
     scene.dispose();
+  });
+});
+
+describe('when a photo texture does not load', () => {
+  it('rejects, draws nothing and leaves no canvas behind', async () => {
+    const container = document.createElement('div');
+    const renderer = fake();
+    const failing = async () => Promise.reject(new Error('404'));
+    await expect(createRollScene({ container, createRenderer: () => renderer, loadTexture: failing })).rejects.toThrow(
+      'roll-face',
+    );
+    expect(renderer.render).not.toHaveBeenCalled();
+    expect(container.querySelector('canvas')).toBeNull();
+    expect(renderer.dispose).toHaveBeenCalledOnce();
   });
 });

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   cappedDpr,
   crumbScale,
-  faceTextureWidth,
   isWebGLAvailable,
   scrollYaw,
   shadowHeight,
@@ -46,13 +45,6 @@ describe('scrollYaw', () => {
     expect(scrollYaw(1)).toBeGreaterThanOrEqual(1.2);
     expect(scrollYaw(1)).toBeLessThanOrEqual(1.6);
     expect(scrollYaw(2)).toBe(scrollYaw(1));
-  });
-});
-
-describe('faceTextureWidth', () => {
-  it('is smaller below the desktop breakpoint', () => {
-    expect(faceTextureWidth(390)).toBeLessThanOrEqual(768);
-    expect(faceTextureWidth(1440)).toBe(1280);
   });
 });
 

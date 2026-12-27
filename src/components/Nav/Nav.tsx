@@ -25,7 +25,7 @@ export function Nav({ home = '' }: { home?: string }) {
           {copy.nav.skipLink}
         </a>
         <Brand layout="narrow" href={brandHref} />
-        <nav className="nav__links" aria-label={copy.nav.brand}>
+        <nav className="nav__links" aria-label={copy.nav.menuLabel}>
           {copy.nav.links.map((link) => (
             <a key={link.target} className="nav__link" href={`${home}#${link.target}`}>
               {link.label}
