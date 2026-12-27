@@ -23,6 +23,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
+  Vector3,
   WebGLRenderer,
   type BufferGeometry,
   type Camera,
@@ -323,6 +324,7 @@ function mount(
   let push: SpringState = { x: 0, v: 0 };
   const pointer = { x: 0, y: 0, active: false };
   const dummy = new Object3D();
+  const seen = new Vector3();
 
   // While paused the pointer springs are frozen, so they never ask for a frame.
   const pointerAtRest = () =>
@@ -373,7 +375,9 @@ function mount(
       dummy.position.set(x + pointerX.x * p.z * 0.12, y + pointerY.x * p.z * 0.12, p.z);
       dummy.rotation.set(c.phase + clock * c.speed * 5, c.phase * 2 + clock * c.speed * 3, 0);
       // A crumb shrinks away before it reaches the edge of the canvas, so none is ever cut in half.
-      const edge = Math.max(Math.abs(x) / viewHalfWidth, Math.abs(y - 0.1) / viewHalfHeight);
+      // Judged where the camera sees it: a near crumb stands further out than a far one.
+      seen.copy(dummy.position).project(camera);
+      const edge = Math.max(Math.abs(seen.x), Math.abs(seen.y));
       const inside = Math.min(1, Math.max(0, (0.96 - edge) / 0.1));
       dummy.scale
         .set(c.size * (1 + 0.5 * Math.sin(c.phase)), c.size * (0.7 + 0.25 * Math.cos(c.phase * 3)), c.size * 0.8)
@@ -444,6 +448,7 @@ function mount(
     viewHalfWidth = viewHalfHeight * aspect;
     camera.aspect = aspect;
     placeCamera(camera, view.distance);
+    camera.updateMatrixWorld();
     renderer.setPixelRatio(cappedDpr(window.devicePixelRatio));
     renderer.setSize(width, height, false);
     log.debug('resize', { width, height });
