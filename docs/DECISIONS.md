@@ -245,3 +245,13 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 **Choice:** Merge. Accepted: with reduced motion and late fonts the layout shift of the home page is at most 0.015 against 0.0127 before (the limit for "good" is 0.1); at 844x390 the making-of text ends 19 px below its picture, as before; the small arrow is drawn by a system font, as before; the button and menu font has no test of its own.
 **Alternatives:** Another round for differences that a visitor cannot see.
 **Why:** The font files are 45 % smaller than before, the 404 page shifts less, and the kashrut lines fit better beside the picture.
+
+## D39 — The 3D roll is made from the real photo, and its button is not shown (2026-12-27)
+**Situation:** The owner asked to remove the play button beside the animation and to make the roll in the animation more similar to the rolls in the photos. The roll so far was painted by code: too thick, with an even oval outline and an empty middle.
+**Choice:** (1) The 3D slice takes its outline and its cut face from the owner's own slice photo, and its crust from the dough in the owner's photos. This replaces the painted textures of D2 and D19. The movement and the flying crumbs stay. (2) No pause button is visible to mouse and touch visitors. It stays reachable by keyboard and screen reader and appears only while it has keyboard focus. Reduced motion still shows the still picture.
+**Alternatives:** Repainting by hand (would stay an imitation); removing the button completely (keyboard and screen reader visitors could not stop a movement that never ends, WCAG 2.2.2); ending the movement after five seconds (the owner asked for flying crumbs).
+**Known limit:** A mouse or touch visitor has no control to stop the movement except the reduced motion setting of the device.
+
+## D40 — Corrections from the native Hebrew read (2026-12-27)
+**Choice:** Closing button "שלחו הודעה בוואטסאפ"; step 2 "מורחים את הקרם בשכבה אחידה, מקצה לקצה."; step 3 begins "מהדקים לגליל ופורסים."; Boxes text "בקופסה שקופה וסגורה, עם מדבקת Hand Made."; picture descriptions say slices where the picture shows slices; the menu's hidden name is "ניווט ראשי".
+**Kept:** "הכנה ביתית תוך הקפדה על היגיינה" is the owner's required statement. "ארוזות ומחכות לכם" stays unless the owner says that the rolls are only made to order.
