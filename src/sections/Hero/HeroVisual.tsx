@@ -1,6 +1,7 @@
 /**
  * The hero's picture (DECISIONS D2, D18, D19): the WebGL roll, or the still of the rolls under reduced
- * motion, without WebGL2 and whenever the scene fails to load, start, link or keep its context. The scene is a lazy chunk; this component links it
+ * motion, without WebGL2 and whenever the scene fails to load, start, link or keep its context, or is not
+ * ready within its time limit. The scene is a lazy chunk; this component links it
  * to the scroll and owns the pause button, which joins the tab order with the drawn slice and shows only
  * under keyboard focus (D39). The box has the same
  * size in every state and rests quietly while the scene loads, so nothing shifts or swaps.
@@ -15,7 +16,7 @@ import { gsap } from '../../lib/gsap';
 import { lazyModule } from '../../lib/lazyModule';
 import { createLogger } from '../../lib/logger';
 import { usePrefersReducedMotion } from '../../lib/motion';
-import { decideHeroMode, type HeroFailure } from './heroMode';
+import { decideHeroMode, SCENE_TIME_LIMIT_MS, type HeroFailure } from './heroMode';
 
 const log = createLogger('hero');
 
@@ -43,36 +44,48 @@ export function HeroVisual() {
 
   useEffect(() => {
     if (mode !== 'scene') return;
-    let cancelled = false;
+    // Aborted on leaving, and when the time for getting ready runs out.
+    const given = new AbortController();
+    const limit = setTimeout(() => {
+      given.abort();
+      setFailure('timed-out');
+    }, SCENE_TIME_LIMIT_MS);
     let created: RollScene | null = null;
     const mounted = performance.now();
     const start = async ({ createRollScene }: Awaited<ReturnType<typeof loadScene>>) => {
-        if (cancelled || !box.current) return;
-        const made = await createRollScene({
-          container: box.current,
-          enterDelayMs: Math.max(0, ENTER_AFTER_MS - (performance.now() - mounted)),
-          isCancelled: () => cancelled,
-          onFirstFrame: () => setDrawn(true),
-          onContextLost: () => setFailure('context-lost'),
-          onShaderError: () => setFailure('shader-failed'),
-        });
-        if (cancelled) made?.dispose();
-        else if (made) setScene((created = made));
-        // A reason already reported by a callback stays.
-        else setFailure((reported) => reported ?? 'context-failed');
+      if (given.signal.aborted || !box.current) return;
+      const made = await createRollScene({
+        container: box.current,
+        enterDelayMs: Math.max(0, ENTER_AFTER_MS - (performance.now() - mounted)),
+        signal: given.signal,
+        onFirstFrame: () => setDrawn(true),
+        onContextLost: () => setFailure('context-lost'),
+        onShaderError: () => setFailure('shader-failed'),
+      });
+      // Too late: the still is up and stays.
+      if (given.signal.aborted) return made?.dispose();
+      // Ready. The first frame is not waited for: a hidden tab draws none.
+      clearTimeout(limit);
+      if (made) setScene((created = made));
+      // A reason already reported by a callback stays.
+      else setFailure((reported) => reported ?? 'context-failed');
+    };
+    const fail = (reason: HeroFailure) => {
+      if (given.signal.aborted) return;
+      clearTimeout(limit);
+      setFailure(reason);
     };
     loadScene().then(
       (module) =>
         start(module).catch((error: unknown) => {
           log.warn('the scene could not start', error);
-          if (!cancelled) setFailure('start-failed');
+          fail('start-failed');
         }),
-      () => {
-        if (!cancelled) setFailure('load-error');
-      },
+      () => fail('load-error'),
     );
     return () => {
-      cancelled = true;
+      clearTimeout(limit);
+      given.abort();
       created?.dispose();
       setScene(null);
       setDrawn(false);

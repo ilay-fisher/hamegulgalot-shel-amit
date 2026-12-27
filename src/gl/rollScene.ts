@@ -17,6 +17,7 @@ import {
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
@@ -30,16 +31,14 @@ import {
 import { createLogger } from '../lib/logger';
 import { isAtRest, SPRING_SOFT, springStep, type SpringState } from '../lib/spring';
 import { crumbCount, crumbPosition, layoutCrumbs } from './crumbs';
-import { buildSliceGeometry, THICKNESS } from './sliceGeometry';
-import { HALF_HEIGHT, HALF_WIDTH, OUTLINE } from './rollOutline';
+import { BOB, fitAt, fitScales, FOV, IDLE_YAW, LEAN, placeCamera, restView, rollRotation } from './framing';
+import { buildSliceGeometry, hullPoints, THICKNESS } from './sliceGeometry';
+import { HALF_WIDTH, OUTLINE } from './rollOutline';
 import { cappedDpr, crumbScale, scrollYaw, shadowHeight, shouldRun } from './stageLogic';
 import { loadRollTextures, shadowTexture, type LoadTexture } from './textures';
 
 const log = createLogger('rollscene');
 
-const FOV = 26;
-/** Room left around the oval for the crumbs, in scene units. */
-const CRUMB_ROOM = 0.55;
 /** A shader compile that has not reported back by now is left to the first frame. */
 const COMPILE_TIMEOUT_MS = 4000;
 
@@ -71,8 +70,8 @@ export interface RollSceneOptions {
   enterDelayMs?: number;
   /** The slice is on screen for the first time. */
   onFirstFrame?: () => void;
-  /** Asked between the steps of getting ready: true abandons the scene. */
-  isCancelled?: () => boolean;
+  /** Aborted when the caller gives up (gone, or out of time): a scene still getting ready is abandoned. */
+  signal?: AbortSignal;
   /** A shader did not compile or link: show the still. */
   onShaderError?: () => void;
   /** The browser dropped the context: show the still. */
@@ -127,11 +126,13 @@ interface Prepared {
 
 /**
  * Builds and starts the scene. Resolves to null when WebGL2 cannot be used (show the still), when a
- * shader does not link, when the context is lost while getting ready, or when the caller cancelled.
+ * shader does not link, when the context is lost while getting ready, or when the caller's signal
+ * aborted, which releases the scene at once even while a picture has still not answered.
  * Rejects, leaving no canvas behind, when a step throws.
  */
 export async function createRollScene(opts: RollSceneOptions): Promise<RollScene | null> {
-  const { container } = opts;
+  const { container, signal } = opts;
+  if (signal?.aborted) return null;
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.opacity = '0';
@@ -169,10 +170,22 @@ export async function createRollScene(opts: RollSceneOptions): Promise<RollScene
     log.info('abandoned before the first frame');
     return null;
   };
-  const abandoned = () => context.lost || (opts.isCancelled?.() ?? false);
+  const abandoned = () => context.lost || (signal?.aborted ?? false);
+  // The pictures are the one step with no end of its own, so only they are raced against the signal.
+  const givenUp = new Promise<null>((resolve) => signal?.addEventListener('abort', () => resolve(null), { once: true }));
 
   const prepare = async (): Promise<RollScene | null> => {
-    const { face: faceMap, crust: crustMap } = await loadRollTextures(opts.loadTexture);
+    const loading = loadRollTextures(opts.loadTexture);
+    const loaded = await Promise.race([loading, givenUp]);
+    if (!loaded) {
+      // An answer that still comes is freed at once; nothing of it reaches the GPU.
+      loading.then(
+        ({ face, crust }) => [face, crust].forEach((t) => t.dispose()),
+        (error: unknown) => log.warn('a picture failed after the scene was given up', error),
+      );
+      return abandon();
+    }
+    const { face: faceMap, crust: crustMap } = loaded;
     textures.push(faceMap, crustMap);
     if (abandoned()) return abandon();
     await breathe();
@@ -257,7 +270,9 @@ function mount(
     emissiveIntensity: 0.6,
   });
   faceMaterial.color.setScalar(0.42);
-  const doughMaterial = new MeshStandardMaterial({ map: crustMap, bumpMap: crustMap, bumpScale: 5, roughness: 0.92 });
+  // Lambert: the crust is matte and crumbly, so it takes no shine from any angle. Its relief is the
+  // photograph's own grain.
+  const doughMaterial = new MeshLambertMaterial({ map: crustMap, bumpMap: crustMap, bumpScale: 5 });
   const slice = new Mesh(sliceGeometry, [faceMaterial, doughMaterial]);
   const roll = new Group();
   roll.add(slice);
@@ -298,6 +313,9 @@ function mount(
   let tilt = 0.5;
   let viewHalfWidth = 3;
   let viewHalfHeight = 3;
+  const hull = hullPoints();
+  /** Scale of the slice by scroll position that keeps it inside this canvas. */
+  let fit = [1];
   let entrance: SpringState = { x: 0, v: 0 };
   let pointerX: SpringState = { x: 0, v: 0 };
   let pointerY: SpringState = { x: 0, v: 0 };
@@ -330,17 +348,12 @@ function mount(
     const e = entrance.x;
     const away = 1 - e;
     // Two slow waves: the idle turn, and a smaller nod at another pace.
-    const idleYaw = 0.2 * Math.sin(clock * 0.5);
-    const turned = scrollYaw(scroll);
-    const lean = 0.14 * pointerX.x;
-    // At rest a slight three-quarter view: the face leads and the crust shows how thick the slice is.
-    roll.rotation.set(
-      0.2 - 0.12 * scroll + 0.04 * Math.sin(clock * 0.37) - 0.1 * pointerY.x,
-      -0.48 + idleYaw + turned + lean - 0.3 * away,
-      tilt + 0.16 * scroll - 0.55 * away,
-    );
-    roll.position.y = 0.07 * Math.sin(clock * 0.8) - 0.9 * away;
-    roll.scale.setScalar(0.84 + 0.16 * e);
+    const sway = Math.sin(clock * 0.5);
+    const pose = { scroll, sway, nod: Math.sin(clock * 0.37), pointerX: pointerX.x, pointerY: pointerY.x, away };
+    roll.rotation.set(...rollRotation(tilt, pose));
+    roll.position.y = BOB * Math.sin(clock * 0.8) - 0.9 * away;
+    const size = fitAt(fit, scroll);
+    roll.scale.setScalar(size * (0.84 + 0.16 * e));
 
     // Pointer position on the plane of the slice, for the crumbs to move away from.
     const px = pointerX.x * viewHalfWidth;
@@ -371,18 +384,18 @@ function mount(
     cloud.instanceMatrix.needsUpdate = true;
 
     // The lowest point of the tilted outline itself: its ends are rounded, so a box would hang too low.
-    const lowest = -Math.min(...OUTLINE.map(([x, y]) => x * sin + y * cos)) + THICKNESS * 0.2;
+    const lowest = (-Math.min(...OUTLINE.map(([x, y]) => x * sin + y * cos)) + THICKNESS * 0.2) * size;
     shadow.position.set(0.15, shadowHeight(lowest, viewHalfHeight), -0.1);
-    shadow.scale.set(HALF_WIDTH * 2 * (0.82 - roll.position.y * 0.3), 1.9, 1);
+    shadow.scale.set(HALF_WIDTH * 2 * (0.82 - roll.position.y * 0.3) * size, 1.9 * size, 1);
     shadowMaterial.opacity = e;
 
     canvas.style.opacity = String(Math.min(1, Math.max(0, e * 1.8)));
     renderer.render(scene, camera);
     frame += 1;
     container.dataset.frame = String(frame);
-    container.dataset.rollIdle = idleYaw.toFixed(4);
-    container.dataset.rollScroll = turned.toFixed(3);
-    container.dataset.rollPointer = lean.toFixed(3);
+    container.dataset.rollIdle = (IDLE_YAW * sway).toFixed(4);
+    container.dataset.rollScroll = scrollYaw(scroll).toFixed(3);
+    container.dataset.rollPointer = (LEAN * pointerX.x).toFixed(3);
     if (!drawn && e * 1.8 >= 1) {
       drawn = true;
       opts.onFirstFrame?.();
@@ -424,20 +437,13 @@ function mount(
     const width = container.clientWidth || 1;
     const height = container.clientHeight || 1;
     const aspect = width / height;
-    // A wide box gets a flatter slice, a tall one a steeper slice, so it stays large in both.
-    tilt = aspect > 1.45 ? 0.2 : aspect > 1 ? 0.34 : 0.52;
-    const a = HALF_WIDTH + CRUMB_ROOM * 0.7;
-    const b = HALF_HEIGHT + CRUMB_ROOM + THICKNESS * 0.18;
-    const needX = Math.hypot(a * Math.cos(tilt), b * Math.sin(tilt));
-    const needY = Math.hypot(a * Math.sin(tilt), b * Math.cos(tilt)) + 0.2;
-    const half = Math.tan((FOV * Math.PI) / 360);
-    const distance = Math.max(needY / half, needX / (half * aspect));
-    viewHalfHeight = distance * half;
+    const view = restView(aspect);
+    tilt = view.tilt;
+    fit = fitScales(hull, aspect);
+    viewHalfHeight = view.distance * Math.tan((FOV * Math.PI) / 360);
     viewHalfWidth = viewHalfHeight * aspect;
     camera.aspect = aspect;
-    camera.position.set(0, distance * 0.2, distance * 0.98);
-    camera.lookAt(0, -0.1, 0);
-    camera.updateProjectionMatrix();
+    placeCamera(camera, view.distance);
     renderer.setPixelRatio(cappedDpr(window.devicePixelRatio));
     renderer.setSize(width, height, false);
     log.debug('resize', { width, height });

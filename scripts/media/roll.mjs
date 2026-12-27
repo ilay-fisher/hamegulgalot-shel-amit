@@ -2,8 +2,8 @@
 // generated; every pixel comes from a photo and is only turned, toned and repeated:
 //  - face: the held slice of photo-01, turned so its long axis is horizontal with its flatter side
 //    down, the light evened out, and dough carried past the traced outline so no background shows;
-//  - crust: the standing slice beside the coffee (photo-09), pieced together into a strip that wraps
-//    around without a seam;
+//  - crust: the standing slice beside the coffee, in both photos of it (09 and 11), pieced together
+//    into a strip that wraps around without a seam, at one scale in both directions;
 //  - outline: the traced outline of the same slice, written as src/gl/rollOutline.ts.
 // Free of randomness but for a seeded choice of crust pieces.
 import { writeFileSync } from 'node:fs';
@@ -12,15 +12,24 @@ import sharp from 'sharp';
 import { OUTLINES } from './outlines.mjs';
 
 const FACE_FROM = 'photo-01.jpeg';
-const CRUST_FROM = 'photo-09.jpeg';
 /** Dough of the standing slice, clear of its edges and of the face seen at its side. */
-const CRUST_PATCH = { left: 112, top: 562, width: 72, height: 184 };
+const CRUST_PATCHES = [
+  { from: 'photo-09.jpeg', left: 112, top: 562, width: 72, height: 184 },
+  { from: 'photo-11.jpeg', left: 143, top: 545, width: 70, height: 180 },
+];
+/** Pixels per scene unit of the standing slice in those photos, and of the crust strip. */
+const CRUST_SOURCE = 86;
+const CRUST_SCALE = 126;
 /** Width of the face texture: about the slice's own length in the photo, so nothing is invented. */
 const FACE_WIDTH = 768;
-/** The crust strip: once around the slice (width) and across its thickness (height). */
-const STRIP = { width: 1024, height: 128, step: 128, overlap: 40 };
-/** The patch is scaled a little taller than the strip, so that pieces can be taken at several heights. */
-const PATCH_HEIGHT = 156;
+/**
+ * The crust strip: once around the slice (width) and across its rounded edge (height), both at
+ * CRUST_SCALE (the sizes of WALL in src/gl/sliceGeometry.ts).
+ */
+const STRIP = { width: 1536, height: 128 };
+/** The square pieces the strip is laid from, and the step between them. */
+const PIECE = 64;
+const STEP = 40;
 /** The tones the photographs on the page have: ivory cream and near black-brown dough. */
 const CREAM = [236, 216, 178];
 const DOUGH = [44, 26, 21];
@@ -177,26 +186,26 @@ function sample({ data, info }, x, y) {
   );
 }
 
-/** The crust: the patch laid on its side, its shading removed and its tone set. */
-async function crustPatch(photos) {
-  const { left, top, width, height } = CRUST_PATCH;
-  const cut = await sharp(join(photos, CRUST_FROM)).rotate().extract({ left, top, width, height }).toBuffer();
-  // Its long side runs around the slice and its width, across the thickness, covers the strip's height.
+/**
+ * A patch of crust at the strip's scale, as its variation around zero: the shading of the photo is
+ * removed and only the grain stays.
+ */
+async function crustGrain(photos, { from, left, top, width, height }) {
+  const cut = await sharp(join(photos, from)).rotate().extract({ left, top, width, height }).toBuffer();
   const { data, info } = await sharp(cut)
-    .rotate(90)
-    .resize({ height: PATCH_HEIGHT, kernel: 'lanczos3' })
-    .sharpen({ sigma: 0.9, m1: 0.4, m2: 1.2 })
+    .resize({ width: Math.round((width * CRUST_SCALE) / CRUST_SOURCE), kernel: 'lanczos3' })
+    .sharpen({ sigma: 1, m1: 0.6, m2: 1.6 })
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
   const count = info.width * info.height;
-  const shade = local(data, new Array(count).fill(1), info.width, info.height, 9);
-  const out = Buffer.alloc(count * 3);
+  const shade = local(data, new Array(count).fill(1), info.width, info.height, 10);
+  const grain = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     // Speckle as photographed, but no crumb so bright that the eye finds it again further round.
-    for (let c = 0; c < 3; c++) out[i * 3 + c] = clamp(CRUST[c] + 16 * Math.tanh((data[i * 3 + c] - shade[c][i]) / 12));
+    for (let c = 0; c < 3; c++) grain[i * 3 + c] = 20 * Math.tanh((data[i * 3 + c] - shade[c][i]) / 14);
   }
-  return { data: out, width: info.width, height: info.height };
+  return { grain, width: info.width, height: info.height };
 }
 
 /** A seeded generator (mulberry32), for the choice of pieces. */
@@ -211,82 +220,43 @@ function seeded(seed) {
 }
 
 /**
- * Lays pieces of the patch side by side, around the strip and back to its start. Neighbours overlap
- * and are joined along the line where they differ least; each piece is the best of many tries, and
- * some are turned half round, so no repeat shows.
+ * Lays square pieces of the patches in overlapping rows, around the strip and back to its start, some
+ * turned half round. Where pieces overlap their grain is added with weights that keep its strength
+ * (divided by the root of the squared weights), so there is neither a seam nor a flat, blurred band.
  */
-function strip(patch) {
-  const { width, height, step, overlap } = STRIP;
-  const piece = step + overlap;
-  const out = new Float32Array(width * height * 3);
-  const filled = new Uint8Array(width * height);
+function strip(patches) {
+  const { width, height } = STRIP;
+  const sum = new Float32Array(width * height * 3);
+  const squares = new Float32Array(width * height);
   const random = seeded(41);
-  const used = [];
-  const read = (p, x, y, c) => {
-    // A half turn, never a mirror: mirrored neighbours read as a pattern.
-    const px = p.turn ? p.x + piece - 1 - x : p.x + x;
-    const py = p.y + (p.turn ? height - 1 - y : y);
-    return patch.data[(py * patch.width + px) * 3 + c];
-  };
-  for (let n = 0; n < width / step; n++) {
-    let best = null;
-    for (let tries = 0; tries < 60; tries++) {
-      const p = {
-        x: Math.floor(random() * (patch.width - piece)),
-        y: Math.floor(random() * (patch.height - height)),
-        turn: random() < 0.5,
-      };
-      let error = 0;
-      for (let x = 0; x < piece; x++) {
-        for (let y = 0; y < height; y += 2) {
-          const i = y * width + ((n * step + x) % width);
-          if (filled[i]) error += Math.abs(out[i * 3] - read(p, x, y, 0));
+  const columns = Math.ceil(width / STEP);
+  const rows = Math.ceil((height - PIECE) / STEP) + 1;
+  const fade = (i) => Math.sin((Math.PI * (i + 0.5)) / PIECE) ** 2;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const patch = patches[Math.floor(random() * patches.length)];
+      const px = Math.floor(random() * (patch.width - PIECE));
+      const py = Math.floor(random() * (patch.height - PIECE));
+      const turn = random() < 0.5;
+      // Each row is shifted by half a step, so the pieces do not line up.
+      const x0 = Math.round((column * width) / columns + (row % 2) * (STEP / 2));
+      const y0 = Math.round((row * (height - PIECE)) / (rows - 1));
+      for (let y = 0; y < PIECE; y++) {
+        for (let x = 0; x < PIECE; x++) {
+          const i = (y0 + y) * width + ((x0 + x) % width);
+          const from = turn
+            ? (py + PIECE - 1 - y) * patch.width + px + PIECE - 1 - x
+            : (py + y) * patch.width + px + x;
+          const w = fade(x) * fade(y);
+          squares[i] += w * w;
+          for (let c = 0; c < 3; c++) sum[i * 3 + c] += w * patch.grain[from * 3 + c];
         }
-      }
-      // A place already used counts against a try, so no crumb comes round again soon.
-      for (const q of used) {
-        const same = Math.max(0, piece - Math.abs(q.x - p.x)) * Math.max(0, height - 4 * Math.abs(q.y - p.y));
-        error += (same / piece) * (q.turn === p.turn ? 30 : 8);
-      }
-      if (!best || error < best.error) best = { ...p, error };
-    }
-    used.push(best);
-    // For each side that meets an earlier piece, the cheapest path from top to bottom.
-    const seam = (from) => {
-      const cost = [];
-      for (let y = 0; y < height; y++) {
-        cost.push(
-          Array.from({ length: overlap }, (_, k) => {
-            const i = y * width + ((n * step + from + k) % width);
-            const d = [0, 1, 2].reduce((s, c) => s + Math.abs(out[i * 3 + c] - read(best, from + k, y, c)), 0);
-            const above = y ? Math.min(...[k - 1, k, k + 1].filter((j) => cost[y - 1][j] !== undefined).map((j) => cost[y - 1][j])) : 0;
-            // Kept off both ends, so that nothing is mixed at the very edge of the overlap.
-            return k < 2 || k > overlap - 3 ? Infinity : d + above;
-          }),
-        );
-      }
-      const path = new Array(height);
-      let k = cost[height - 1].indexOf(Math.min(...cost[height - 1]));
-      for (let y = height - 1; y >= 0; y--) {
-        path[y] = k;
-        if (y) k = [k - 1, k, k + 1].filter((j) => cost[y - 1][j] !== undefined).reduce((a, j) => (cost[y - 1][j] < cost[y - 1][a] ? j : a), k);
-      }
-      return path;
-    };
-    const head = n ? seam(0) : null;
-    const tail = n === width / step - 1 ? seam(step) : null;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < piece; x++) {
-        const i = y * width + ((n * step + x) % width);
-        let t = 1;
-        if (filled[i] && head && x < overlap) t = smooth(x - head[y], -2, 2);
-        else if (filled[i] && tail && x >= step) t = 1 - smooth(x - step - tail[y], -2, 2);
-        for (let c = 0; c < 3; c++) out[i * 3 + c] += (read(best, x, y, c) - out[i * 3 + c]) * t;
-        filled[i] = 1;
       }
     }
   }
-  return Buffer.from(Uint8Array.from(out, Math.round));
+  return Buffer.from(
+    Uint8Array.from(sum, (v, k) => Math.round(clamp(CRUST[k % 3] + v / Math.sqrt(squares[(k - (k % 3)) / 3])))),
+  );
 }
 
 /** The cut face, its outline in texture pixels, and the pixels of the slice's length. */
@@ -337,6 +307,16 @@ async function face(photos, crust) {
       const bled = DOUGH[c] + (crust[grain + c] - CRUST[c]) * 0.7;
       out[i * 3 + c] = Math.round(clamp(bled + (even - bled) * keep));
     }
+    const lit = luma(out[i * 3], out[i * 3 + 1], out[i * 3 + 2]);
+    // The camera's glints on the wet filling are taken down to nearly the cream's own tone.
+    const glint = 0.75 * smooth(lit - luma(...CREAM), 2, 14);
+    // Along the outer rim the light catches the dough in a brown line: in that band only, what is
+    // neither cream nor dough yet goes towards dough.
+    const sheen = 0.7 * (1 - smooth(depth[i], 9, 15)) * smooth(lit, 50, 75) * (1 - smooth(lit, 130, 165));
+    for (let c = 0; c < 3; c++) {
+      const v = out[i * 3 + c];
+      out[i * 3 + c] = Math.round(v + (CREAM[c] - v) * glint + (DOUGH[c] - v) * sheen);
+    }
   }
   return { data: out, width, height, outline, pixels: length * scale };
 }
@@ -382,7 +362,7 @@ export const UV_HALF_HEIGHT = ${n(height / 2 / unit)};
 
 /** Writes roll-face.webp and roll-crust.webp into `dir`, and the outline module to `module`. */
 export async function roll(photos, dir, module) {
-  const crust = strip(await crustPatch(photos));
+  const crust = strip(await Promise.all(CRUST_PATCHES.map((p) => crustGrain(photos, p))));
   const cut = await face(photos, crust);
   // No metadata is carried over: sharp writes none unless asked.
   await image(cut.data, cut.width, cut.height)
@@ -390,7 +370,7 @@ export async function roll(photos, dir, module) {
     .webp({ quality: 84, effort: 6 })
     .toFile(join(dir, 'roll-face.webp'));
   await image(crust, STRIP.width, STRIP.height)
-    .webp({ quality: 80, effort: 6 })
+    .webp({ quality: 76, effort: 6 })
     .toFile(join(dir, 'roll-crust.webp'));
   writeFileSync(module, outlineModule(cut));
 }

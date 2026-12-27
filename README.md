@@ -42,9 +42,9 @@ the video). The video is encoded again only when its source or settings change.
 
 The 3D roll of the hero is made from the same originals (`scripts/media/roll.mjs`, DECISIONS D39): the cut
 face of the held slice in `photo-01` (`public/media/roll-face.webp`), its traced outline
-(`src/gl/rollOutline.ts`, generated) and a strip of crust from the standing slice in `photo-09`
-(`public/media/roll-crust.webp`). The two textures load with the lazy scene; if one fails, the hero shows
-its still picture.
+(`src/gl/rollOutline.ts`, generated) and a strip of crust from the standing slice in `photo-09` and `photo-11`
+(`public/media/roll-crust.webp`). The two textures load with the lazy scene; if one fails, or the scene is not ready
+within 20 seconds (`SCENE_TIME_LIMIT_MS`), the hero shows its still picture.
 
 The design system (palette, type, hero, motion) is described in `docs/DESIGN.md`.
 
