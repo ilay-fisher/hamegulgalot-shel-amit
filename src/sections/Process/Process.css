@@ -72,6 +72,10 @@ main > #process.section.is-live > .wrap {
   #process.is-live .process__steps h3 { font-size: var(--t-h3); }
   #process.is-live .process__steps p { font-size: var(--t-body, 17px); }
 }
+/* at the shortest heights of the stage the column needs a little more */
+@media (max-height: 599px) {
+  #process.is-live .process__steps { gap: var(--s-3); }
+}
 
 /* the fixed two-row header is as tall as the kit's top padding, so the heading gets air of its own */
 @media (max-width: 900px) {
