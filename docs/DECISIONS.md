@@ -190,3 +190,16 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 **Finding:** The fresh verification of PR 7 (SHA 80ced6b) passed all twelve criteria. On GitHub's runner the median mobile performance score over seven alternating runs is 96, against 94 for `main` before it. The earlier 88 and 89 were measured on the owner's Mac. Loading the 3D code after the largest paint (the attempt of D30) scored the same 96 and showed the roll about 0.33 s later, so it was removed.
 **Choice:** Merge PR 7. From now on the score is measured on GitHub's runner. Accepted and left: at 320×640 the hero is 4 px taller than the screen, which only affects empty space under the action bar; the README does not say that a relative base path skips the address check; the test for the stacked Trust picture does not check that it is centred; and a site address that contains a query is accepted.
 **Why:** None of the four can be noticed by a visitor of the published site, and another round for them would risk new changes in finished sections.
+
+## D33 — Product photos on one clean ground, no gloves (owner's answer, 2026-12-27)
+**Owner's request:** "edit the images so they would be perfect. No black gloves or some background". A trial with before and after pictures was shown; the owner chose the clean-ground look and kept the coffee photo on its wooden table.
+**Choice:** The product is cut out of the owner's own photos and placed on one soft cream ground made from the palette, with a soft shadow. No part of the product is drawn or generated, and the product's own shape, filling and colours stay true.
+- Trust: `slice`, the held slice of photo-01 without the hand, replaces `glove`. The words of the Trust section do not change.
+- Boxes: `boxes-1` from photo-03, `boxes-2` from photo-05 (the cut-out of photo-02 keeps parts of the tiles), `box-top-2` from photo-04.
+- Hero still: `box-top` from photo-07.
+- Share image `og.jpg`: made from the clean slice, without the glove.
+- Unchanged: `coffee-1` keeps its wooden table; the making-of clip, its poster and `process-slice` keep the cutting board and the worktop, because they show the work itself and contain no glove.
+- The `glove`, `hero` and `coffee-2` files, which no section uses, are removed from `public/media/`.
+**Alternatives:** Cleaning the coffee background too (in the trial the cup seemed to float and its handle was cut off); an AI service that repaints the photos (it would invent product details, and the photos would leave the owner's computer).
+**Why:** It is what the owner asked for. It replaces the picture allocation of D18 for Trust and Boxes and adds to the grading of D4.
+**Consequence:** The page no longer shows a glove beside the hygiene promise. The promise stays in words only, exactly as the owner wrote it.

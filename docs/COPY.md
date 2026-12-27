@@ -70,7 +70,7 @@ Voice: warm, short, home kitchen. Second person plural. No superlatives that can
 - coffee: `שתי מגולגלות על צלחת ליד כוס קפה`
 - boxes: `מגולגלות ארוזות בקופסאות שקופות`
 - single box (top-down shots): `מגולגלות מסודרות בקופסה שקופה`
-- glove: `יד בכפפה מחזיקה פרוסת מגולגלת מעל קרש חיתוך`
+- slice (Trust section, D33; replaces the glove picture): `פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר`
 
 ## Facts taken from the owner's message (exact)
 - Site name; "הכנה ביתית תוך הקפדה על היגיינה"; "כל חומרי הגלם בהשגחת בד״ץ" (owner's second wording, D16); "חלב ישראל"; "מטבח כשר"; WhatsApp 055-6644586; the product is chocolate Kinder rolls.
