@@ -289,3 +289,25 @@ test('keeps the entry bundle within its limit in the GitHub Pages build', () => 
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+// D34: the still is a group of rolls; no screen shape may crop it.
+for (const [width, height] of [[320, 640], [390, 844], [430, 932], [768, 1024], [844, 390], [900, 600], [1280, 600], [1440, 900], [1920, 960]] as const) {
+  test(`draws the whole still, uncropped and inside the visual, at ${width}x${height}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await expectStill(page);
+    const r = await page.locator('[data-hero-visual] img').evaluate((img: HTMLImageElement) => {
+      const box = img.getBoundingClientRect();
+      const visual = img.closest('[data-hero-visual]')!.getBoundingClientRect();
+      return {
+        ratio: box.width / box.height - img.naturalWidth / img.naturalHeight,
+        outside: Math.max(visual.left - box.left, box.right - visual.right, visual.top - box.top, box.bottom - visual.bottom),
+        height: box.height,
+      };
+    });
+    expect(Math.abs(r.ratio), 'the picture keeps its own shape').toBeLessThan(0.02);
+    expect(r.outside).toBeLessThanOrEqual(1);
+    expect(r.height).toBeGreaterThan(100);
+  });
+}
