@@ -6,7 +6,7 @@ import { expectScrolledTo, WHATSAPP_HREF } from './helpers';
 
 const IDS = ['trust', 'boxes', 'closing'] as const;
 const PICTURES = {
-  trust: [copy.alts.glove],
+  trust: [copy.alts.slice],
   boxes: [copy.alts.boxes, copy.alts.boxes, copy.alts.singleBox],
   closing: [],
 } as const;
@@ -214,7 +214,7 @@ test('never overlaps its blocks or spills out of its section, at any height', as
   }
 });
 
-test('never crops the glove picture', async ({ page }) => {
+test('never crops the slice picture', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   for (const width of [1440, 1024, 900, 768, 640, 390]) {
@@ -383,7 +383,7 @@ test('hides and moves nothing under reduced motion', async ({ page }) => {
   expect(moved).toEqual([]);
 });
 
-test('stacks the glove picture under the words below 1024px, with no empty band', async ({ page }) => {
+test('stacks the slice picture under the words below 1024px, with no empty band', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   for (const [width, height] of [
@@ -407,7 +407,7 @@ test('stacks the glove picture under the words below 1024px, with no empty band'
   }
 });
 
-test('keeps the stacked glove picture within one landscape screen', async ({ page }) => {
+test('keeps the stacked slice picture within one landscape screen', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   for (const [width, height] of [
@@ -489,6 +489,28 @@ test('keeps the top of the boxes-1 crop, where the top tub is, between 640 and 8
     });
     expect(shown.from, `${width}px`).toBeLessThanOrEqual(20);
     expect(shown.to, `${width}px`).toBeGreaterThanOrEqual(520);
+  }
+});
+
+test('keeps the two near stacks of boxes-2 whole in its square crop, between 640 and 899px', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const width of [640, 768, 899]) {
+    await page.setViewportSize({ width, height: 900 });
+    await walk(page);
+    // In the 768x1024 picture the two near stacks run from y=160 to y=905 (D33).
+    const shown = await page.locator('#boxes .boxes__small-a img').evaluate((el: HTMLImageElement) => {
+      const box = el.getBoundingClientRect();
+      const scale = Math.max(box.width / el.naturalWidth, box.height / el.naturalHeight);
+      const position = parseFloat(getComputedStyle(el).objectPosition.split(' ')[1]!) / 100;
+      const from = ((el.naturalHeight * scale - box.height) * position) / scale;
+      const unit = 1024 / el.naturalHeight;
+      return { from: from * unit, to: (from + box.height / scale) * unit };
+    });
+    expect(shown.from, `${width}px`).toBeLessThanOrEqual(160);
+    expect(shown.to, `${width}px`).toBeGreaterThanOrEqual(905);
   }
 });
 
