@@ -170,6 +170,35 @@ describe('getting ready without blocking', () => {
   });
 });
 
+describe('the crumbs', () => {
+  it('are gone before the edge of the canvas, also those nearer to the camera than the slice', async () => {
+    const container = document.createElement('div');
+    Object.defineProperties(container, { clientWidth: { value: 300 }, clientHeight: { value: 210 } });
+    const renderer = fake();
+    const scene = (await createRollScene({ container, loadTexture, createRenderer: () => renderer }))!;
+    const matrix = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    let farthest = 0;
+    for (let step = 0; step <= 40; step++) {
+      scene.setScroll(step / 40);
+      run(500);
+      const [world, camera] = vi.mocked(renderer.render).mock.calls.at(-1)! as [THREE.Scene, THREE.Camera];
+      camera.updateMatrixWorld();
+      const cloud = world.children.find((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh)!;
+      for (let i = 0; i < cloud.count; i++) {
+        cloud.getMatrixAt(i, matrix);
+        if (size.setFromMatrixScale(matrix).x < 0.001) continue;
+        at.setFromMatrixPosition(matrix).project(camera);
+        farthest = Math.max(farthest, Math.abs(at.x), Math.abs(at.y));
+      }
+    }
+    expect(farthest).toBeGreaterThan(0.5);
+    expect(farthest).toBeLessThanOrEqual(0.96);
+    scene.dispose();
+  });
+});
+
 describe('the pointer', () => {
   const move = (target: EventTarget, clientX: number) =>
     target.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY: 10, bubbles: true }));
