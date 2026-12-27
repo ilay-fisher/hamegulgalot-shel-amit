@@ -10,7 +10,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { placedAlpha } from '../../scripts/media/compose.mjs';
+import { placedAlpha, placedMask } from '../../scripts/media/compose.mjs';
+import { rim } from '../../scripts/media/draw.mjs';
+import { OUTLINES } from '../../scripts/media/outlines.mjs';
 import { swapInto, videoKey } from '../../scripts/media/output.mjs';
 import { PICTURES } from '../../scripts/media/pictures.mjs';
 
@@ -157,10 +159,66 @@ describe('the caramel ground (D34)', () => {
     const [dr, dg, db] = channels(20, 80);
     expect(dr! - db!, 'chocolate is brown').toBeGreaterThanOrEqual(8);
     expect(dr! - dg!).toBeGreaterThanOrEqual(5);
-    const [cr, cg, cb] = channels(170, 245);
-    expect(cr! - cb!, 'cream is warm').toBeGreaterThanOrEqual(30);
-    expect(cr! - cb!, 'cream is not yellow').toBeLessThanOrEqual(75);
-    expect(cg! - cb!).toBeLessThanOrEqual(50);
+    // Warm ivory: red clearly above green and green above blue, never grey-green.
+    const [cr, cg, cb] = channels(170, 256);
+    expect(cr, 'cream is lit').toBeGreaterThanOrEqual(236);
+    expect(cr! - cg!).toBeGreaterThanOrEqual(14);
+    expect(cr! - cg!).toBeLessThanOrEqual(30);
+    expect(cg! - cb!).toBeGreaterThanOrEqual(24);
+    expect(cg! - cb!, 'cream is not yellow').toBeLessThanOrEqual(46);
+  });
+});
+
+describe('the cut-outs (D34)', () => {
+  it.each(['slice', 'rolls', 'rolls-2'] as const)('%s: dough goes all round every roll', async (id) => {
+    const spec = PICTURES[id];
+    const outlines = OUTLINES[id].rolls ?? OUTLINES[id].product!;
+    const [width, height] = spec.canvas;
+    const data = await sharp(join(root, 'public', largestJpeg(id))).resize(width, height).removeAlpha().raw().toBuffer();
+    for (const n of outlines.keys()) {
+      const edge = await placedMask(spec, await rim(outlines, n, spec.size));
+      let all = 0;
+      let light = 0;
+      edge.forEach((m, i) => {
+        if (m < 200) return;
+        all++;
+        if (luma(data[i * 3]!, data[i * 3 + 1]!, data[i * 3 + 2]!) > 140) light++;
+      });
+      expect(all, `roll ${n} has a rim`).toBeGreaterThan(100);
+      expect(light / all, `roll ${n}: cream or counter on the outline`).toBeLessThan(0.03);
+    }
+  });
+
+  /** The bounds of the placed product, as fractions of the canvas. */
+  async function bounds(id: 'rolls-2' | 'box') {
+    const [width, height] = PICTURES[id].canvas;
+    const alpha = await placedAlpha(PICTURES[id]);
+    const xs: number[] = [];
+    const ys: number[] = [];
+    alpha.forEach((a, i) => {
+      if (a < 128) return;
+      xs.push(i % width);
+      ys.push(Math.floor(i / width));
+    });
+    const [left, right] = xs.reduce(([l, r], x) => [Math.min(l!, x), Math.max(r!, x + 1)], [width, 0]);
+    const [top, bottom] = [ys[0]!, ys.at(-1)! + 1];
+    return { left: left! / width, right: right! / width, top: top / height, bottom: bottom / height };
+  }
+
+  it('crops to the rolls: they fill 84 to 88% of the short side, centred', async () => {
+    const b = await bounds('rolls-2');
+    expect(b.bottom - b.top).toBeGreaterThanOrEqual(0.84);
+    expect(b.bottom - b.top).toBeLessThanOrEqual(0.88);
+    expect(Math.abs(b.left - (1 - b.right))).toBeLessThan(0.01);
+    expect(Math.abs(b.top - (1 - b.bottom))).toBeLessThan(0.01);
+  });
+
+  it('crops to the box: rim near the top, sides nearly full, cut on the lower edge', async () => {
+    const b = await bounds('box');
+    expect(b.top).toBeGreaterThanOrEqual(0.05);
+    expect(b.top).toBeLessThanOrEqual(0.07);
+    expect(b.right - b.left).toBeGreaterThanOrEqual(0.9);
+    expect(b.bottom).toBe(1);
   });
 });
 

@@ -534,6 +534,27 @@ for (const [width, height] of [
   });
 }
 
+test('shows both box pictures at their own shape where the screen allows it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  for (const [width, height] of [
+    [390, 844],
+    [768, 1024],
+    [844, 390],
+    [1280, 600],
+    [1366, 768],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await walk(page);
+    // The box picture is cropped to its box: a frame of another shape would undo that crop.
+    const shape = await page
+      .locator('#boxes .boxes__box .boxes__frame')
+      .evaluate((el: HTMLElement) => el.offsetWidth / el.offsetHeight);
+    expect(Math.abs(shape - 4 / 3), `${width}x${height}`).toBeLessThan(0.02);
+  }
+});
+
 test('lines the box pictures up on equal edges on a desktop and a landscape phone', async ({
   page,
 }) => {
