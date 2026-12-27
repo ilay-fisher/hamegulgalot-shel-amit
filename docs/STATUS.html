@@ -23,11 +23,11 @@
 <body>
 <main>
 <h1>המגולגלות של עמית — status board</h1>
-<p class="sub">Updated 2026-12-27: every pull request is merged. The new photos (D34, D36, D37) and the new heading font (D35) are on main; the full verification is running and the deploy follows it, after the owner's yes. Each card is one workstream. Tags: planned, building, in review, merged, blocked.</p>
+<p class="sub">Updated 2026-12-27: every pull request is merged and the whole site is verified. The only step left is the deploy, which waits for the owner's yes (OPEN-2). Each card is one workstream. Tags: planned, building, in review, merged, blocked.</p>
 
 <div class="flow">
   <span>Kickoff ✓</span><b>→</b><span>WS0 Foundation ✓</span><b>→</b><span>Design checkpoint ✓</span><b>→</b>
-  <span>WS1 3D roll ∥ WS2 Story ∥ WS3 Trust + close ✓</span><b>→</b><span>WS4 Polish ✓</span><b>→</b><span>WS5 Photos ✓</span><b>→</b><span>WS6 Font ✓</span><b>→</b><span>Full verification</span><b>→</b><span>Deploy (ask first)</span>
+  <span>WS1 3D roll ∥ WS2 Story ∥ WS3 Trust + close ✓</span><b>→</b><span>WS4 Polish ✓</span><b>→</b><span>WS5 Photos ✓</span><b>→</b><span>WS6 Font ✓</span><b>→</b><span>WS7 Real roll ✓ ∥ WS8 Backup page ✓</span><b>→</b><span>Full verification ✓</span><b>→</b><span>Deploy (ask first)</span>
 </div>
 
 <div class="grid">
@@ -53,8 +53,10 @@
     <ul><li><a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/7">PR 7</a>, squash-merged as edb5895 (D30 to D32)</li><li>Mobile Lighthouse on GitHub's runner: performance 96 (median of 7). One local run: accessibility, best practices and SEO 100 each</li><li>Checks on the merged head: 322 unit tests, 402 browser tests passed</li></ul></div>
   <div class="card"><span class="tag merged">merged</span><h2>WS5 Photos on caramel + WS6 Suez One</h2><p><a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/10">PR 10</a> · <a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/11">PR 11</a>. Known limit: the clear box picture (D37).</p>
     <ul><li>Owner's request of 2026-12-26: no black gloves and no distracting backgrounds</li><li>The owner chose the clean cream ground; the coffee photo keeps its table (D33)</li><li>Also covers the share image, which shows the glove</li></ul></div>
-  <div class="card"><span class="tag planned">planned</span><h2>Full verification</h2>
-    <ul><li>On <code>main</code> after WS5: all widths, links, Lighthouse, a native Hebrew read of the whole page, and the design-taste gate (D13)</li><li>Never checked so far: Safari, Firefox and real phones</li></ul></div>
+  <div class="card"><span class="tag merged">merged</span><h2>WS7 Roll from the real photo + WS8 Backup page</h2>
+    <ul><li><a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/12">PR 12</a> (D39, D40, D42) and <a href="https://github.com/ilay-fisher/hamegulgalot-shel-amit/pull/13">PR 13</a> (D41)</li><li>470 unit tests and all browser tests pass on the merged head</li></ul></div>
+  <div class="card"><span class="tag merged">done</span><h2>Full verification</h2>
+    <ul><li>Links, texts, layouts, accessibility, Lighthouse, Safari and Firefox engines and a GitHub Pages build: passed</li><li>Native Hebrew read: corrections are in (D40)</li><li>The design-taste gate ran once and ended with 45 FAIL lines; each was judged, and the only real one is cosmetic (heading scale and wide closing button)</li><li>Never checked: real phones, the live address</li></ul></div>
 </div>
 
 <div class="q">

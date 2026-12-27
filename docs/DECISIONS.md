@@ -260,3 +260,8 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 **Situation:** Without JavaScript, or when a script file failed to load, both pages were blank.
 **Choice:** PR 13 adds a small block with the name, the kashrut line, the WhatsApp button and the phone number, built from the same texts as the site. It is inserted only with JavaScript off or when a module script fails to load.
 **Accepted limits:** A script that never answers, or that loads and then throws, still leaves a blank page. A failing module script that somebody else injects into the working page would add the block below the site; the site itself has no such script.
+
+## D42 — PR 12 is merged with cosmetic limits (2026-12-27)
+**Situation:** The final verification (170ee40), which also covered the whole site, passed all 11 points without a blocker, major or minor defect.
+**Accepted:** the crust is a little darker and more even than the real one, because its source is two small patches; on short landscape screens the roll gets smaller while scrolling (to 75 % at 844x390) so that it stays whole; on some small screens the fading-in roll briefly touches the lower edge, less than before.
+**Never checked:** real phones, the Safari and Firefox applications (only their engines) and the live GitHub Pages address.
