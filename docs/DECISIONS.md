@@ -239,3 +239,9 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 **Why:** The live alternative on `main` still showed the gloves and the tiles. The owner has seen the picture and was told that it is the weakest one.
 **What would improve it:** a new photo of a closed box from above, in daylight, on a plain surface, with nothing cut off. The owner was asked for it as an option.
 **Also accepted:** the small roll pictures on short desktop screens, and the recovery limits of the media script (the published files are in git).
+
+## D38 — PR 11 is merged with small known differences (2026-12-27)
+**Situation:** The verification of PR 11 (fbfac34) found no blocker and no major defect. Two criteria failed on a strict reading.
+**Choice:** Merge. Accepted: with reduced motion and late fonts the layout shift of the home page is at most 0.015 against 0.0127 before (the limit for "good" is 0.1); at 844x390 the making-of text ends 19 px below its picture, as before; the small arrow is drawn by a system font, as before; the button and menu font has no test of its own.
+**Alternatives:** Another round for differences that a visitor cannot see.
+**Why:** The font files are 45 % smaller than before, the 404 page shifts less, and the kashrut lines fit better beside the picture.
