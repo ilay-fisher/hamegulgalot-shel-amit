@@ -7,7 +7,7 @@ import type { HtmlTagDescriptor } from 'vite';
 import { copy } from '../content/copy.ts';
 import { WHATSAPP_URL } from './whatsappUrl.ts';
 
-/** The social image in public/, made by scripts/brand-assets.mjs. */
+/** The social image in public/, made by scripts/media.mjs. */
 export const OG_IMAGE = { file: 'og.jpg', width: 1200, height: 630 } as const;
 
 /** The public URL of the home page with a trailing slash, or undefined when none is configured. */
@@ -69,12 +69,12 @@ export function headTags(siteUrl: string | undefined, base: string): HtmlTagDesc
     meta('property', 'og:image', image),
     meta('property', 'og:image:width', String(OG_IMAGE.width)),
     meta('property', 'og:image:height', String(OG_IMAGE.height)),
-    meta('property', 'og:image:alt', copy.alts.glove),
+    meta('property', 'og:image:alt', copy.alts.slice),
     meta('name', 'twitter:card', 'summary_large_image'),
     meta('name', 'twitter:title', copy.meta.title),
     meta('name', 'twitter:description', copy.meta.description),
     meta('name', 'twitter:image', image),
-    meta('name', 'twitter:image:alt', copy.alts.glove),
+    meta('name', 'twitter:image:alt', copy.alts.slice),
     {
       tag: 'script',
       attrs: { type: 'application/ld+json' },

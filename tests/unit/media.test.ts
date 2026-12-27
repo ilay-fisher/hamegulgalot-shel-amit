@@ -74,19 +74,38 @@ describe('public/media/manifest.json', () => {
     }
   });
 
-  it.each(['boxes-1', 'boxes-2'])('%s is as bright and warm as its neighbours', async (id) => {
+  it.each(['boxes-1', 'boxes-2'])('%s is as bright as its neighbours', async (id) => {
     const mean = async (entry: string) => {
       const jpg = manifest[entry]!.files.filter((f) => f.type === 'image/jpeg').at(-1)!;
       const [r, g, b] = (await sharp(join(root, 'public', jpg.src)).stats()).channels;
-      return {
-        lum: 0.2126 * r!.mean + 0.7152 * g!.mean + 0.0722 * b!.mean,
-        warmth: r!.mean / b!.mean,
-      };
+      return 0.2126 * r!.mean + 0.7152 * g!.mean + 0.0722 * b!.mean;
     };
     const [box, coffee] = await Promise.all([mean(id), mean('coffee-1')]);
-    expect(box.lum).toBeGreaterThan(coffee.lum * 0.85);
-    expect(box.warmth).toBeGreaterThan(1.4);
+    expect(box).toBeGreaterThan(coffee * 0.85);
   });
+
+  // Warmth is measured on the product itself: on the clean ground (D33) a whole-picture mean is
+  // mostly ground.
+  it.each(['slice', 'boxes-1', 'boxes-2', 'box-top', 'box-top-2'])(
+    '%s: the cream stays cream and the dough stays dark brown, alike in every picture',
+    async (id) => {
+      const jpg = manifest[id]!.files.filter((f) => f.type === 'image/jpeg').at(-1)!;
+      const data = await sharp(join(root, 'public', jpg.src)).removeAlpha().raw().toBuffer();
+      const cream: number[][] = [[], [], []];
+      const dough: number[][] = [[], [], []];
+      for (let i = 0; i < data.length; i += 3) {
+        const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!];
+        const light = 0.21 * r + 0.72 * g + 0.07 * b;
+        const into = light > 150 && r - b > 35 && r - g < 50 ? cream : light > 15 && light < 80 ? dough : null;
+        into?.forEach((channel, c) => channel.push(data[i + c]!));
+      }
+      const median = (v: number[]) => v.sort((x, y) => x - y)[v.length >> 1]!;
+      const close = (got: number[][], want: number[]) =>
+        got.forEach((channel, c) => expect(Math.abs(median(channel) - want[c]!)).toBeLessThanOrEqual(12));
+      close(cream, [222, 197, 160]);
+      close(dough, [59, 43, 37]);
+    },
+  );
 
   it('ships the video muted-ready as MP4 and WebM with a poster', () => {
     const v = manifest.process!;
@@ -101,6 +120,8 @@ const PAGE = [244, 239, 229];
 /** Corners where the product itself is: boxes-1 is cut by its own frame at the lower left. */
 const PRODUCT_CORNERS: Record<string, string[]> = { 'boxes-1': ['bottom-left'] };
 
+/** The lower right corner of boxes-1 lies in the right box's shadow. */
+const SHADOWED = 40;
 /** Raw RGB of a picture in public/. */
 const pixels = async (file: string) =>
   sharp(join(root, 'public', file)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -143,7 +164,8 @@ describe('the clean ground (D33)', () => {
       if (PRODUCT_CORNERS[id]?.includes(name)) continue;
       const i = (y! * info.width + x!) * 3;
       for (let c = 0; c < 3; c++) {
-        expect(Math.abs(data[i + c]! - PAGE[c]!), `${id} ${name}`).toBeLessThanOrEqual(30);
+        const allowed = id === 'boxes-1' && name === 'bottom-right' ? SHADOWED : 30;
+        expect(Math.abs(data[i + c]! - PAGE[c]!), `${id} ${name}`).toBeLessThanOrEqual(allowed);
       }
     }
   });

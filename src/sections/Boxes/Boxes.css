@@ -45,6 +45,9 @@ main > section#boxes { height: auto; min-height: 0; }
   #boxes .boxes__tall img { object-position: 50% 0; }
   #boxes .boxes__small-a .boxes__frame,
   #boxes .boxes__small-b .boxes__frame { aspect-ratio: 1; }
+  /* The square cuts a quarter of the height: keep the two near stacks, and the rolls of the top view. */
+  #boxes .boxes__small-a img { object-position: 50% 60%; }
+  #boxes .boxes__small-b img { object-position: 50% 64%; }
 }
 @media (min-width: 900px) {
   #boxes .boxes {

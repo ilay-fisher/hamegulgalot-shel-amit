@@ -1,4 +1,4 @@
-/* Trust: words at the inline start, the glove picture at the end; one column under 1024px, the picture
+/* Trust: words at the inline start, the slice picture at the end; one column under 1024px, the picture
    under the words. The picture is always the whole square photograph. Content sets the height; on a
    landscape desktop the section is at least one screen. The ground and its colours come from .ground-inverse. */
 main > section#trust { height: auto; min-height: 0; }

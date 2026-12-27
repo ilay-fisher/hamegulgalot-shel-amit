@@ -1,11 +1,15 @@
-// Turns the owner's originals into the site's media (R2, DECISIONS D4): one tight crop per picture,
-// one warm grade for all of them, AVIF/WebP/JPEG at two widths, and a muted MP4/WebM loop with poster.
+// Turns the owner's originals into the site's media (R2, DECISIONS D4, D33): AVIF/WebP/JPEG at two
+// widths, the share image public/og.jpg, and a muted MP4/WebM loop with poster. The product pictures
+// are cut out with the committed masks and put on one clean ground (scripts/media/compose.mjs); the
+// coffee and cutting-board pictures are tight crops with one warm grade.
 // The originals are gitignored; point MEDIA_INPUT at the folder that holds photos/ and video/.
 //   MEDIA_INPUT=/path/to/input npm run media
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
+import { compose } from './media/compose.mjs';
+import { PICTURES } from './media/pictures.mjs';
 
 const input = resolve(process.env.MEDIA_INPUT ?? 'input');
 const out = resolve('public/media');
@@ -13,28 +17,28 @@ const say = (msg) => process.stdout.write(`media: ${msg}\n`);
 
 /** Alt texts, word for word from docs/COPY.md "Image alt texts". */
 const ALT = {
-  hero: 'פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר',
   process: 'קרם קינדר נמרח על עלה של בצק שוקולד',
   coffee: 'שתי מגולגלות על צלחת ליד כוס קפה',
   boxes: 'מגולגלות ארוזות בקופסאות שקופות',
   singleBox: 'מגולגלות מסודרות בקופסה שקופה',
-  glove: 'יד בכפפה מחזיקה פרוסת מגולגלת מעל קרש חיתוך',
+  slice: 'פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר',
   processSlice: 'מגולגלת שוקולד חתוכה לפרוסות על קרש חיתוך',
 };
 
-/** `crop` is [left, top, width, height] in source pixels; widths never upscale the crop. */
+/**
+ * In manifest order. `crop` is [left, top, width, height] in source pixels, widths never upscale it.
+ * `composed` names a picture of scripts/media/pictures.mjs.
+ */
 const STILLS = {
-  hero: { from: 'photo-01.jpeg', crop: [40, 450, 1460, 1598], widths: [720, 1440], alt: ALT.hero },
-  glove: { from: 'photo-01.jpeg', crop: [0, 450, 1538, 1538], widths: [768, 1440], alt: ALT.glove },
+  slice: { composed: 'slice', widths: [768, 960], alt: ALT.slice },
   // D22, step 3: the sliced log and a slice, without the gloved hand. The crop is 540px wide.
   'process-slice': { from: 'photo-01.jpeg', crop: [996, 905, 540, 675], widths: [480, 768], alt: ALT.processSlice },
   'coffee-1': { from: 'photo-09.jpeg', crop: [0, 20, 768, 960], widths: [480, 768], alt: ALT.coffee },
-  'coffee-2': { from: 'photo-11.jpeg', crop: [0, 30, 768, 960], widths: [480, 768], alt: ALT.coffee },
   // photo-08 and photo-10 are left out: the dark table turns those boxes teal and dim under any grade.
-  'boxes-1': { from: 'photo-03.jpeg', crop: [0, 0, 768, 1024], widths: [480, 768], alt: ALT.boxes },
-  'boxes-2': { from: 'photo-02.jpeg', crop: [0, 0, 768, 960], widths: [480, 768], alt: ALT.boxes },
-  'box-top': { from: 'photo-07.jpeg', crop: [0, 60, 768, 880], widths: [480, 768], alt: ALT.singleBox },
-  'box-top-2': { from: 'photo-04.jpeg', crop: [0, 0, 768, 1024], widths: [480, 768], alt: ALT.singleBox },
+  'boxes-1': { composed: 'boxes-1', widths: [480, 768], alt: ALT.boxes },
+  'boxes-2': { composed: 'boxes-2', widths: [480, 768], alt: ALT.boxes },
+  'box-top': { composed: 'box-top', widths: [480, 768], alt: ALT.singleBox },
+  'box-top-2': { composed: 'box-top-2', widths: [480, 768], alt: ALT.singleBox },
 };
 
 const VIDEO = { from: 'spread-landscape-1024x576.mp4', crop: 'crop=576:720:0:250', width: 576, height: 720 };
@@ -57,22 +61,34 @@ const FORMATS = [
   ['jpg', 'image/jpeg', 'jpeg', { quality: 80, mozjpeg: true }],
 ];
 
+/** A composed picture as a sharp image of its full canvas. */
+async function composed(id) {
+  const spec = PICTURES[id];
+  const [width, height] = spec.canvas;
+  const data = await compose(id, spec, join(input, 'photos', spec.from));
+  return { from: spec.from, width, height, image: () => sharp(data, { raw: { width, height, channels: 3 } }) };
+}
+
+/** A graded crop of an original. */
+function cropped({ from, crop: [left, top, width, height] }) {
+  const source = join(input, 'photos', from);
+  return { from, width, height, image: () => grade(sharp(source).rotate().extract({ left, top, width, height })) };
+}
+
 async function still(id, spec) {
-  const [left, top, width, height] = spec.crop;
-  const source = join(input, 'photos', spec.from);
+  const { from, width, height, image } = spec.composed ? await composed(spec.composed) : cropped(spec);
   const files = [];
   for (const w of spec.widths) {
     const target = Math.min(w, width);
     for (const [ext, type, format, options] of FORMATS) {
       const src = `media/${id}-${target}.${ext}`;
-      const img = sharp(source).rotate().extract({ left, top, width, height }).resize(target);
-      await grade(img).toFormat(format, options).toFile(join('public', src));
+      await image().resize(target).toFormat(format, options).toFile(join('public', src));
       files.push({ src, type, width: target });
     }
   }
   const largest = Math.max(...files.map((f) => f.width));
   return {
-    source: `input/photos/${spec.from}`,
+    source: `input/photos/${from}`,
     alt: spec.alt,
     width: largest,
     height: Math.round((largest * height) / width),
@@ -112,6 +128,8 @@ for (const [id, spec] of Object.entries(STILLS)) {
   manifest[id] = await still(id, spec);
   say(id);
 }
+await (await composed('og')).image().jpeg({ quality: 80, mozjpeg: true }).toFile('public/og.jpg');
+say('og.jpg');
 manifest.process = video();
 say('process video');
 writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);

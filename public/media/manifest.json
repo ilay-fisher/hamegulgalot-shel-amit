@@ -1,77 +1,39 @@
 {
-  "hero": {
+  "slice": {
     "source": "input/photos/photo-01.jpeg",
     "alt": "פרוסת מגולגלת שוקולד עם ספירלה של קרם קינדר",
-    "width": 1440,
-    "height": 1576,
+    "width": 960,
+    "height": 960,
     "files": [
       {
-        "src": "media/hero-720.avif",
-        "type": "image/avif",
-        "width": 720
-      },
-      {
-        "src": "media/hero-720.webp",
-        "type": "image/webp",
-        "width": 720
-      },
-      {
-        "src": "media/hero-720.jpg",
-        "type": "image/jpeg",
-        "width": 720
-      },
-      {
-        "src": "media/hero-1440.avif",
-        "type": "image/avif",
-        "width": 1440
-      },
-      {
-        "src": "media/hero-1440.webp",
-        "type": "image/webp",
-        "width": 1440
-      },
-      {
-        "src": "media/hero-1440.jpg",
-        "type": "image/jpeg",
-        "width": 1440
-      }
-    ]
-  },
-  "glove": {
-    "source": "input/photos/photo-01.jpeg",
-    "alt": "יד בכפפה מחזיקה פרוסת מגולגלת מעל קרש חיתוך",
-    "width": 1440,
-    "height": 1440,
-    "files": [
-      {
-        "src": "media/glove-768.avif",
+        "src": "media/slice-768.avif",
         "type": "image/avif",
         "width": 768
       },
       {
-        "src": "media/glove-768.webp",
+        "src": "media/slice-768.webp",
         "type": "image/webp",
         "width": 768
       },
       {
-        "src": "media/glove-768.jpg",
+        "src": "media/slice-768.jpg",
         "type": "image/jpeg",
         "width": 768
       },
       {
-        "src": "media/glove-1440.avif",
+        "src": "media/slice-960.avif",
         "type": "image/avif",
-        "width": 1440
+        "width": 960
       },
       {
-        "src": "media/glove-1440.webp",
+        "src": "media/slice-960.webp",
         "type": "image/webp",
-        "width": 1440
+        "width": 960
       },
       {
-        "src": "media/glove-1440.jpg",
+        "src": "media/slice-960.jpg",
         "type": "image/jpeg",
-        "width": 1440
+        "width": 960
       }
     ]
   },
@@ -151,44 +113,6 @@
       }
     ]
   },
-  "coffee-2": {
-    "source": "input/photos/photo-11.jpeg",
-    "alt": "שתי מגולגלות על צלחת ליד כוס קפה",
-    "width": 768,
-    "height": 960,
-    "files": [
-      {
-        "src": "media/coffee-2-480.avif",
-        "type": "image/avif",
-        "width": 480
-      },
-      {
-        "src": "media/coffee-2-480.webp",
-        "type": "image/webp",
-        "width": 480
-      },
-      {
-        "src": "media/coffee-2-480.jpg",
-        "type": "image/jpeg",
-        "width": 480
-      },
-      {
-        "src": "media/coffee-2-768.avif",
-        "type": "image/avif",
-        "width": 768
-      },
-      {
-        "src": "media/coffee-2-768.webp",
-        "type": "image/webp",
-        "width": 768
-      },
-      {
-        "src": "media/coffee-2-768.jpg",
-        "type": "image/jpeg",
-        "width": 768
-      }
-    ]
-  },
   "boxes-1": {
     "source": "input/photos/photo-03.jpeg",
     "alt": "מגולגלות ארוזות בקופסאות שקופות",
@@ -228,10 +152,10 @@
     ]
   },
   "boxes-2": {
-    "source": "input/photos/photo-02.jpeg",
+    "source": "input/photos/photo-05.jpeg",
     "alt": "מגולגלות ארוזות בקופסאות שקופות",
     "width": 768,
-    "height": 960,
+    "height": 1024,
     "files": [
       {
         "src": "media/boxes-2-480.avif",
