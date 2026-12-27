@@ -217,3 +217,11 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 **Alternatives:** Cream (quieter, the rolls stand out less); dark chocolate (the dark edges of the rolls disappear into it).
 **Why:** It is the owner's choice. The rolls alone have no plastic reflections and no lines from the tiles, which were the open defects of PR 10.
 **Consequence:** PR 10 is not merged as verified at 20c2b3c; the same branch carries the new pictures and is verified again.
+
+## D35 — Suez One for the name and the headings (owner's answer, 2026-12-27)
+**Owner's words:** "also change the font", and, from a trial of the real page in four fonts: "Suez One".
+**Choice:** Suez One replaces Frank Ruhl Libre wherever the display font is used (the name, the headings, the kashrut lines, the phone number). Assistant stays for the running text, the buttons and the menu. This replaces the heading font of D14 and D18; the rest of both decisions stays.
+- Suez One has one weight, 400. The browser may not thicken it artificially, so every use of the display font asks for 400.
+- The font is self-hosted from `@fontsource/suez-one` (licence OFL-1.1), like the others.
+**Alternatives shown:** Fredoka (rounder, more childish), Secular One (plainer), Rubik (common, and it would also change the running text).
+**Why:** It is the owner's choice. The letters are thick and warm, like a bakery sign, and stay readable on the dark section.
