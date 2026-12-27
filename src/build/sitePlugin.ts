@@ -1,12 +1,13 @@
 /**
- * The Vite plugin for what a static host needs around the app (R9): head tags on the home page,
- * robots.txt and sitemap.xml in the build, and 404.html for unknown paths in `vite preview`, as
+ * The Vite plugin for what a static host needs around the app (R9): head tags on the home page, the
+ * static block of both pages for when the app cannot run (staticFallback.ts), robots.txt and sitemap.xml in the build, and 404.html for unknown paths in `vite preview`, as
  * GitHub Pages serves it.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { assertSiteUrlMatchesBase, headTags, robotsTxt, sitemapXml } from '../lib/siteMeta.ts';
+import { staticFallbackTags } from './staticFallback.ts';
 
 /** `siteUrl` is the normalised VITE_SITE_URL. */
 export function sitePlugin(siteUrl: string | undefined): Plugin {
@@ -19,8 +20,8 @@ export function sitePlugin(siteUrl: string | undefined): Plugin {
       if (config.command === 'build') assertSiteUrlMatchesBase(siteUrl, base);
     },
     transformIndexHtml(_html, ctx) {
-      if (ctx.path.endsWith('404.html')) return;
-      return headTags(siteUrl, base);
+      if (ctx.path.endsWith('404.html')) return staticFallbackTags('notFound', base);
+      return [...headTags(siteUrl, base), ...staticFallbackTags('home', base)];
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(siteUrl) });
