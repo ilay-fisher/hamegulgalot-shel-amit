@@ -1,32 +1,46 @@
 /**
- * Puts a cut-out of the owner's photograph on the shared cream ground (DECISIONS D33). Nothing is
- * drawn or generated: product pixels come from the original, with one colour balance. Outside the
- * product there is only the ground and one soft shadow. Behind clear plastic the yellow worktop is
- * neutralised and the marked grout lines are closed from the pixels beside them.
+ * Puts a cut-out of the owner's photograph on the shared caramel ground (DECISIONS D34). Nothing is
+ * drawn or generated: product pixels come from the original and are only toned and sharpened. The
+ * steps, the same for every picture and free of randomness but for a seeded grain:
+ *  1. balance: the measured cream and chocolate are mapped onto one shared pair;
+ *  2. one white balance: each pixel is drawn towards the hue between that pair at its own lightness;
+ *  3. the gaps between rolls are put in shadow; wood seen through a clear box takes the ground's tone;
+ *  4. a light unsharp mask; then the cut-out is placed on the ground with one soft shadow.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { MASKS } from './pictures.mjs';
 
-/** The ground: close to the page's #f4efe5, a little deeper so the frame still reads as a picture. */
-const GROUND = { near: [240, 235, 224], far: [231, 223, 208] };
-/** The colours every picture's cream and chocolate are brought to, and how far. */
-const CREAM = [222, 197, 160];
-const CHOCOLATE = [57, 41, 35];
-const BALANCE = 1;
+/** The ground: caramel, lit softly from a little above the middle. */
+const GROUND = { near: [226, 190, 146], far: [186, 140, 96] };
+/** The colours every picture's cream and chocolate are brought to. */
+const CREAM = [227, 202, 161];
+const CHOCOLATE = [57, 37, 29];
+const BALANCE = 0.85;
+/** Where the soft toe and shoulder begin: no crushed black, no clipped white. */
+const TOE = 40;
+const SHOULDER = 222;
+/** How far dark and light pixels are drawn towards the shared hue. */
+const UNIFY = { dark: 0.85, light: 0.6 };
+/** Clear plastic over a wooden table: the tone the wood takes, that of the ground behind it. */
+const BEHIND = [202, 161, 116];
+const SHARPEN = { sigma: 1, m1: 0.3, m2: 0.9 };
+/** The shadow in the gaps between rolls. */
+const GAP = [44, 28, 20];
 /** One light for all pictures: a contact shadow and a wide soft one, both down and to the right. */
 const SHADOWS = [
-  { dx: 6, dy: 10, blur: 8, opacity: 0.34 },
-  { dx: 16, dy: 30, blur: 32, opacity: 0.24 },
+  { dx: 5, dy: 9, blur: 8, opacity: 0.45 },
+  { dx: 16, dy: 32, blur: 34, opacity: 0.36 },
 ];
-const SHADOW_COLOUR = [58, 38, 22];
+const SHADOW_COLOUR = [70, 42, 22];
 
 const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const smooth = (v, from, to) => {
   const t = Math.max(0, Math.min(1, (v - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
+const luma = (r, g, b) => 0.21 * r + 0.72 * g + 0.07 * b;
 const raw = (data, width, height, channels) => sharp(data, { raw: { width, height, channels } });
 
 /** A committed mask as one byte per pixel, or null when the picture has none of that kind. */
@@ -35,72 +49,76 @@ async function readMask(name) {
   return existsSync(file) ? sharp(file).toColourspace('b-w').raw().toBuffer() : null;
 }
 
-/** Closes each marked grout line with a blend of the nearest unmarked pixels left and right of it. */
-function closeLines(rgb, mask, width) {
-  const source = Buffer.from(rgb);
-  mask.forEach((m, i) => {
-    if (!m) return;
-    const x = i % width;
-    let left = 1;
-    let right = 1;
-    while (left < 30 && x - left > 0 && mask[i - left]) left++;
-    while (right < 30 && x + right < width - 1 && mask[i + right]) right++;
-    for (let c = 0; c < 3; c++) {
-      const fill = (source[(i - left) * 3 + c] * right + source[(i + right) * 3 + c] * left) / (left + right);
-      rgb[i * 3 + c] = clamp(source[i * 3 + c] + (fill - source[i * 3 + c]) * (m / 255));
-    }
-  });
-}
+/** The soft toe: dark values approach black without reaching it. */
+const lift = (v) => clamp(TOE * Math.exp((v - TOE) / TOE));
 
-/**
- * The worktop seen through plastic loses its yellow and lifts towards the ground; its grain is
- * softened by a 5px median. Dark dough and colourless reflections are left as they are.
- */
-async function cleanThrough(rgb, mask, width, height) {
-  const median = await raw(rgb, width, height, 3).median(5).raw().toBuffer();
-  mask.forEach((m, i) => {
-    if (!m) return;
-    const [r, g, b] = [median[i * 3], median[i * 3 + 1], median[i * 3 + 2]];
-    const light = 0.21 * r + 0.72 * g + 0.07 * b;
-    const weight = (m / 255) * smooth(light, 65, 120) * smooth(r - b, 14, 40);
-    if (!weight) return;
-    const lifted = light + Math.max(0, 228 - light) * 0.35;
-    [1.022, 1, 0.952].forEach((tint, c) => {
-      const from = rgb[i * 3 + c] + (median[i * 3 + c] - rgb[i * 3 + c]) * weight;
-      rgb[i * 3 + c] = clamp(from + (lifted * tint - from) * weight * 0.9);
-    });
-  });
-}
-
-/**
- * Rolls seen through a box's side wall come out of the colour balance olive and orange. Their dark
- * pixels keep their lightness and take the hue of the shared chocolate, fading out towards mid tones.
- */
-function brownWalls(rgb, mask) {
-  const chocolate = 0.21 * CHOCOLATE[0] + 0.72 * CHOCOLATE[1] + 0.07 * CHOCOLATE[2];
-  mask.forEach((m, i) => {
-    if (!m) return;
-    const [r, g, b] = [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]];
-    const light = 0.21 * r + 0.72 * g + 0.07 * b;
-    const weight = (m / 255) * (1 - smooth(light, 80, 125)) * smooth(r - b, 6, 24);
-    if (!weight) return;
-    CHOCOLATE.forEach((want, c) => {
-      const target = light + ((want - chocolate) * Math.min(light, chocolate)) / chocolate;
-      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (target - rgb[i * 3 + c]) * weight);
-    });
-  });
-}
-
-/** Maps the picture's cream and chocolate onto the shared pair; highlights roll off instead of clipping. */
+/** Maps the picture's cream and chocolate onto the shared pair; both ends roll off instead of clipping. */
 function balance(rgb, cream, chocolate) {
   const curves = [0, 1, 2].map((c) =>
     Uint8Array.from({ length: 256 }, (_, v) => {
       const mapped = ((v - chocolate[c]) * (CREAM[c] - CHOCOLATE[c])) / (cream[c] - chocolate[c]) + CHOCOLATE[c];
       const out = v + (mapped - v) * BALANCE;
-      return clamp(out > 226 ? 226 + 29 * (1 - Math.exp(-(out - 226) / 29)) : out);
+      if (out < TOE) return lift(out);
+      return clamp(out > SHOULDER ? SHOULDER + (255 - SHOULDER) * (1 - Math.exp(-(out - SHOULDER) / (255 - SHOULDER))) : out);
     }),
   );
   for (let i = 0; i < rgb.length; i++) rgb[i] = curves[i % 3][rgb[i]];
+}
+
+/** The hue between chocolate and cream (towards white above it) at one lightness. */
+function shared(light) {
+  const dark = luma(...CHOCOLATE);
+  const pale = luma(...CREAM);
+  if (light <= dark) return CHOCOLATE.map((v) => (v * light) / dark);
+  if (light <= pale) return CHOCOLATE.map((v, c) => v + ((CREAM[c] - v) * (light - dark)) / (pale - dark));
+  return CREAM.map((v) => v + ((255 - v) * (light - pale)) / (255 - pale));
+}
+
+/** One white balance: no blue chocolate, no pink or yellow cream. The sticker keeps its own colour. */
+function unify(rgb, sticker) {
+  for (let i = 0; i < rgb.length / 3; i++) {
+    const [r, g, b] = [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]];
+    const light = luma(r, g, b);
+    const weight = (UNIFY.dark + (UNIFY.light - UNIFY.dark) * smooth(light, 60, 160)) * (1 - (sticker?.[i] ?? 0) / 255);
+    shared(light).forEach((want, c) => {
+      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (want - rgb[i * 3 + c]) * weight);
+    });
+  }
+}
+
+/**
+ * The gaps between rolls are drawn into one warm shadow that keeps a little of what is there: the
+ * layer below must not read as a second product, and nothing turns black or olive.
+ */
+function shade(rgb, gap) {
+  gap.forEach((m, i) => {
+    for (let c = 0; c < 3; c++) {
+      const soft = GAP[c] + (rgb[i * 3 + c] - GAP[c]) * 0.6;
+      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (soft - rgb[i * 3 + c]) * (m / 255));
+    }
+  });
+}
+
+/**
+ * Wood seen through a clear box takes the tone of the ground, keeping its own light and shade and a
+ * part of its grain. Rolls are outside the mask; dark shadow and bright reflections stay.
+ */
+async function seeThrough(rgb, original, mask, width, height) {
+  const soft = await raw(original, width, height, 3).blur(5).raw().toBuffer();
+  const mean = 105;
+  mask.forEach((m, i) => {
+    if (!m) return;
+    const [r, g, b] = [original[i * 3], original[i * 3 + 1], original[i * 3 + 2]];
+    const light = luma(r, g, b);
+    const base = luma(soft[i * 3], soft[i * 3 + 1], soft[i * 3 + 2]);
+    // The hue is read from the softened picture, so that compression blocks do not show as patches.
+    const warmth = soft[i * 3] - soft[i * 3 + 2];
+    const weight = (m / 255) * smooth(light, 30, 80) * (1 - smooth(light, 150, 220)) * smooth(warmth, 6, 40);
+    BEHIND.forEach((tone, c) => {
+      const want = tone + (base - mean) * 0.5 + (light - base) * 0.45;
+      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (want - rgb[i * 3 + c]) * weight * 0.9);
+    });
+  });
 }
 
 /** Darkens only the outermost pixels to the colour just inside them: no rim of the old background. */
@@ -155,18 +173,15 @@ async function place(spec, rgb, alpha) {
   });
   const cut = { left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top };
   const [cw, ch] = spec.canvas;
-  const scale = spec.fit ? spec.fit * Math.min(cw / cut.width, ch / cut.height) : (spec.scale ?? 1);
+  const scale = spec.fit * Math.min(cw / cut.width, ch / cut.height);
   const size = [Math.round(cut.width * scale), Math.round(cut.height * scale)];
   const resized = async (data, channels) => {
     let img = raw(data, layers.width, layers.height, channels).extract(cut).resize(size[0], size[1], { fit: 'fill' });
     if (channels === 1) img = img.toColourspace('b-w');
     return img.raw().toBuffer();
   };
-  const at = spec.fit
-    ? [(cw - size[0]) / 2, (ch - size[1]) / 2]
-    : spec.at
-      ? spec.at({ canvas: spec.canvas, width: size[0], height: size[1], left: cut.left, top: cut.top })
-      : [cut.left, cut.top];
+  // `anchor: 'bottom'` lays the edge that the photograph cut off on the edge of the frame.
+  const at = [(cw - size[0]) / 2, spec.anchor === 'bottom' ? ch - size[1] : (ch - size[1]) / 2];
   const [x0, y0] = at.map(Math.round);
   const paste = (data, channels) => {
     const out = Buffer.alloc(cw * ch * channels);
@@ -188,15 +203,16 @@ export async function placedAlpha(spec) {
   return (await place(spec, null, await readMask(spec.mask))).alpha;
 }
 
-/** The cream ground, lit from the upper left, with a fine fixed grain against banding. */
+/** The ground: a radial fall of caramel with a fine fixed grain against banding. */
 function ground(width, height) {
   const out = Buffer.alloc(width * height * 3);
   let seed = 7;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const t = Math.min(1, Math.hypot((x - width * 0.4) / width, (y - height * 0.32) / height) / 0.9) ** 1.4;
+      const d = Math.hypot(x / width - 0.5, (y / height - 0.44) * 1.1) / 0.8;
+      const t = Math.min(1, d) ** 1.3;
       seed = (seed * 48271) % 2147483647;
-      const grain = (seed / 2147483647 - 0.5) * 1.6;
+      const grain = (seed / 2147483647 - 0.5) * 3;
       for (let c = 0; c < 3; c++) {
         out[(y * width + x) * 3 + c] = clamp(GROUND.near[c] + (GROUND.far[c] - GROUND.near[c]) * t + grain);
       }
@@ -205,24 +221,8 @@ function ground(width, height) {
   return out;
 }
 
-/** The finished picture as raw RGB at canvas size. `id` names the masks; `original` is the photograph. */
-export async function compose(id, spec, original) {
-  const name = spec.mask ?? id;
-  const [width, height] = spec.size;
-  const rgb = await sharp(original).rotate().removeAlpha().raw().toBuffer();
-  if (rgb.length !== width * height * 3) throw new Error(`${original}: expected ${width}x${height}`);
-  const [alpha, through, lines] = await Promise.all(
-    ['', '-through', '-line'].map((kind) => readMask(`${name}${kind}`)),
-  );
-  if (lines) closeLines(rgb, lines, width);
-  if (spec.defringe) defringe(rgb, alpha, width);
-  balance(rgb, spec.cream, spec.chocolate);
-  // After the balance, so that the neutral it aims for is the neutral that is saved.
-  if (through) await cleanThrough(rgb, through, width, height);
-  if (through && spec.walls) brownWalls(rgb, through);
-
-  const product = await place(spec, rgb, alpha);
-  const [cw, ch] = spec.canvas;
+/** The cut-out on the ground, over its two shadows. */
+async function onGround([cw, ch], product) {
   const out = ground(cw, ch);
   const unit = Math.min(cw, ch) / 768;
   for (const { dx, dy, blur, opacity } of SHADOWS) {
@@ -242,4 +242,26 @@ export async function compose(id, spec, original) {
     for (let c = 0; c < 3; c++) out[i * 3 + c] = clamp(out[i * 3 + c] + (product.rgb[i * 3 + c] - out[i * 3 + c]) * (a / 255));
   });
   return out;
+}
+
+/** Raw RGB of a picture's whole canvas, composed from its original and the committed masks. */
+export async function compose(id, spec, originalPath) {
+  const [width, height] = spec.size;
+  const original = await sharp(originalPath).rotate().removeAlpha().toColourspace('srgb').raw().toBuffer();
+  if (original.length !== width * height * 3) throw new Error(`${originalPath}: expected ${width}x${height}`);
+  const rgb = Buffer.from(original);
+  const alpha = await readMask(spec.mask);
+  if (!alpha) throw new Error(`no mask for ${id}`);
+  const [gap, through, sticker] = await Promise.all(
+    ['gap', 'through', 'sticker'].map((kind) => readMask(`${spec.mask}-${kind}`)),
+  );
+  defringe(rgb, alpha, width);
+  balance(rgb, spec.cream, spec.chocolate);
+  unify(rgb, sticker);
+  if (gap) shade(rgb, gap);
+  if (through) await seeThrough(rgb, original, through, width, height);
+  const sharpened = await raw(rgb, width, height, 3).sharpen(SHARPEN).raw().toBuffer();
+  // The unsharp mask undershoots beside cream; the darkest values are rolled off again.
+  for (let i = 0; i < sharpened.length; i++) if (sharpened[i] < TOE) sharpened[i] = lift(sharpened[i]);
+  return onGround(spec.canvas, await place(spec, sharpened, alpha));
 }

@@ -124,8 +124,25 @@
     padding-block-end: calc(64px + env(safe-area-inset-bottom, 0px) + var(--s-2));
   }
 }
-/* Tablets: the picture takes what is left of the first screen (D18), and the still keeps its own
-   shape inside that box instead of being cropped to a strip. */
+/* The still is a group of rolls (D34): on every screen it keeps its own shape inside the visual's box,
+   as large as the box allows, so that no roll is cropped. */
+.hero__media.hero-visual picture {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+.hero__media.hero-visual > picture > img {
+  /* The kit pins the picture to the box's corner; in the flow it can be centred. */
+  position: static;
+  width: min(100cqw, 100cqh * 768 / 880);
+  height: auto;
+  aspect-ratio: 768 / 880;
+  border-radius: var(--r-lg);
+}
+/* Tablets: the picture takes what is left of the first screen (D18). */
 @media (min-width: 600px) and (max-width: 1023px) {
   /* Tighter rows, so the picture keeps a useful height on the first screen. */
   .hero__text > * + * {
@@ -140,21 +157,6 @@
   }
   .hero__text > .btn-row > .btn {
     width: auto;
-  }
-  .hero__media.hero-visual picture {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    justify-content: center;
-  }
-  .hero__media.hero-visual > picture > img {
-    /* The kit pins the picture to the box's corner; in the flow it can be centred. */
-    position: static;
-    width: auto;
-    max-width: 100%;
-    height: 100%;
-    aspect-ratio: 768 / 880;
-    border-radius: var(--r-lg);
   }
 }
 @media (max-width: 639px) {

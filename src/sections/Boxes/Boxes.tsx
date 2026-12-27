@@ -1,6 +1,6 @@
 /**
- * Packed boxes (R7 §5, D18), a "tall and small" composition: one tall photograph at the inline end,
- * the words at the top of the other column and two small photographs at its foot.
+ * Packed boxes (R7 §5, D18, D34): the rolls without their box, large, and one closed box with its
+ * sticker under the words.
  */
 import { Photo } from '../../components/Photo/Photo';
 import { Reveal } from '../../components/Reveal/Reveal';
@@ -36,9 +36,9 @@ export function Boxes() {
             {after}
           </p>
         </div>
-        <Frame id="boxes-1" sizes="(min-width: 900px) 50vw, 100vw" className="boxes__tall" />
-        <Frame id="boxes-2" sizes="(min-width: 900px) 25vw, 50vw" className="boxes__small-a" />
-        <Frame id="box-top-2" sizes="(min-width: 900px) 25vw, 50vw" className="boxes__small-b" />
+        {/* The frames crop the 4:3 pictures, so they draw wider than the frame: `sizes` says how wide. */}
+        <Frame id="rolls-2" sizes="(min-width: 900px) 70vw, (min-width: 640px) 100vw, 135vw" className="boxes__rolls" />
+        <Frame id="box" sizes="(min-width: 900px) 50vw, 100vw" className="boxes__box" />
       </div>
     </section>
   );

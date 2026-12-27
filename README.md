@@ -33,10 +33,11 @@ with `npm run media`.
 MEDIA_INPUT=/path/to/input npm run media      # originals -> public/media and public/og.jpg (needs ffmpeg)
 npm run build && node scripts/shots.mjs       # evidence screenshots -> docs/evidence/ws0
 ```
-The product pictures stand on one clean ground (`docs/DECISIONS.md` D33). `scripts/media/compose.mjs`
+The product pictures stand on one caramel ground (`docs/DECISIONS.md` D34). `scripts/media/compose.mjs`
 builds each from the original and the committed masks in `scripts/media/masks/`, placed as listed in
 `scripts/media/pictures.mjs`. To change an edge, edit the outline in `scripts/media/outlines.mjs` and run
-`node scripts/media/make-masks.mjs`, then `npm run media`. Only Node and sharp are needed.
+`node scripts/media/make-masks.mjs` (Node and sharp only), then `npm run media` (also needs ffmpeg for
+the video). The video is encoded again only when its source or settings change.
 
 The design system (palette, type, hero, motion) is described in `docs/DESIGN.md`.
 

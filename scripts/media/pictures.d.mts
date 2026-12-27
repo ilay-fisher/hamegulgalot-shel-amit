@@ -8,5 +8,8 @@ export interface PictureSpec {
   canvas: [number, number];
 }
 
+/** The folder of committed masks. */
 export const MASKS: string;
-export const PICTURES: Record<'slice' | 'og' | 'boxes-1' | 'boxes-2' | 'box-top' | 'box-top-2', PictureSpec>;
+
+/** Every composed picture by name; `og` is the share image. */
+export const PICTURES: Record<'slice' | 'og' | 'rolls' | 'rolls-2' | 'box', PictureSpec>;

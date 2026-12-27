@@ -110,7 +110,7 @@ export function HeroVisual() {
   return (
     <div ref={box} className="hero__media hero-visual" data-hero-visual={state}>
       {mode === 'still' ? (
-        <Photo id="box-top" priority sizes="(max-width: 1023px) 100vw, 640px" />
+        <Photo id="rolls" priority sizes="(max-width: 1023px) 100vw, 640px" />
       ) : (
         scene &&
         drawn && (

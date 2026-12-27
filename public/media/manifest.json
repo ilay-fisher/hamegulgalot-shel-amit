@@ -113,155 +113,117 @@
       }
     ]
   },
-  "boxes-1": {
-    "source": "input/photos/photo-03.jpeg",
-    "alt": "מגולגלות ארוזות בקופסאות שקופות",
-    "width": 768,
-    "height": 1024,
-    "files": [
-      {
-        "src": "media/boxes-1-480.avif",
-        "type": "image/avif",
-        "width": 480
-      },
-      {
-        "src": "media/boxes-1-480.webp",
-        "type": "image/webp",
-        "width": 480
-      },
-      {
-        "src": "media/boxes-1-480.jpg",
-        "type": "image/jpeg",
-        "width": 480
-      },
-      {
-        "src": "media/boxes-1-768.avif",
-        "type": "image/avif",
-        "width": 768
-      },
-      {
-        "src": "media/boxes-1-768.webp",
-        "type": "image/webp",
-        "width": 768
-      },
-      {
-        "src": "media/boxes-1-768.jpg",
-        "type": "image/jpeg",
-        "width": 768
-      }
-    ]
-  },
-  "boxes-2": {
-    "source": "input/photos/photo-05.jpeg",
-    "alt": "מגולגלות ארוזות בקופסאות שקופות",
-    "width": 768,
-    "height": 1024,
-    "files": [
-      {
-        "src": "media/boxes-2-480.avif",
-        "type": "image/avif",
-        "width": 480
-      },
-      {
-        "src": "media/boxes-2-480.webp",
-        "type": "image/webp",
-        "width": 480
-      },
-      {
-        "src": "media/boxes-2-480.jpg",
-        "type": "image/jpeg",
-        "width": 480
-      },
-      {
-        "src": "media/boxes-2-768.avif",
-        "type": "image/avif",
-        "width": 768
-      },
-      {
-        "src": "media/boxes-2-768.webp",
-        "type": "image/webp",
-        "width": 768
-      },
-      {
-        "src": "media/boxes-2-768.jpg",
-        "type": "image/jpeg",
-        "width": 768
-      }
-    ]
-  },
-  "box-top": {
+  "rolls": {
     "source": "input/photos/photo-07.jpeg",
-    "alt": "מגולגלות מסודרות בקופסה שקופה",
+    "alt": "מגולגלות שוקולד פרוסות עם ספירלה של קרם קינדר",
     "width": 768,
     "height": 880,
     "files": [
       {
-        "src": "media/box-top-480.avif",
+        "src": "media/rolls-480.avif",
         "type": "image/avif",
         "width": 480
       },
       {
-        "src": "media/box-top-480.webp",
+        "src": "media/rolls-480.webp",
         "type": "image/webp",
         "width": 480
       },
       {
-        "src": "media/box-top-480.jpg",
+        "src": "media/rolls-480.jpg",
         "type": "image/jpeg",
         "width": 480
       },
       {
-        "src": "media/box-top-768.avif",
+        "src": "media/rolls-768.avif",
         "type": "image/avif",
         "width": 768
       },
       {
-        "src": "media/box-top-768.webp",
+        "src": "media/rolls-768.webp",
         "type": "image/webp",
         "width": 768
       },
       {
-        "src": "media/box-top-768.jpg",
+        "src": "media/rolls-768.jpg",
         "type": "image/jpeg",
         "width": 768
       }
     ]
   },
-  "box-top-2": {
+  "rolls-2": {
     "source": "input/photos/photo-04.jpeg",
-    "alt": "מגולגלות מסודרות בקופסה שקופה",
-    "width": 768,
-    "height": 1024,
+    "alt": "מגולגלות שוקולד פרוסות עם ספירלה של קרם קינדר",
+    "width": 960,
+    "height": 720,
     "files": [
       {
-        "src": "media/box-top-2-480.avif",
+        "src": "media/rolls-2-640.avif",
+        "type": "image/avif",
+        "width": 640
+      },
+      {
+        "src": "media/rolls-2-640.webp",
+        "type": "image/webp",
+        "width": 640
+      },
+      {
+        "src": "media/rolls-2-640.jpg",
+        "type": "image/jpeg",
+        "width": 640
+      },
+      {
+        "src": "media/rolls-2-960.avif",
+        "type": "image/avif",
+        "width": 960
+      },
+      {
+        "src": "media/rolls-2-960.webp",
+        "type": "image/webp",
+        "width": 960
+      },
+      {
+        "src": "media/rolls-2-960.jpg",
+        "type": "image/jpeg",
+        "width": 960
+      }
+    ]
+  },
+  "box": {
+    "source": "input/photos/photo-10.jpeg",
+    "alt": "מגולגלות מסודרות בקופסה שקופה",
+    "width": 960,
+    "height": 720,
+    "files": [
+      {
+        "src": "media/box-480.avif",
         "type": "image/avif",
         "width": 480
       },
       {
-        "src": "media/box-top-2-480.webp",
+        "src": "media/box-480.webp",
         "type": "image/webp",
         "width": 480
       },
       {
-        "src": "media/box-top-2-480.jpg",
+        "src": "media/box-480.jpg",
         "type": "image/jpeg",
         "width": 480
       },
       {
-        "src": "media/box-top-2-768.avif",
+        "src": "media/box-960.avif",
         "type": "image/avif",
-        "width": 768
+        "width": 960
       },
       {
-        "src": "media/box-top-2-768.webp",
+        "src": "media/box-960.webp",
         "type": "image/webp",
-        "width": 768
+        "width": 960
       },
       {
-        "src": "media/box-top-2-768.jpg",
+        "src": "media/box-960.jpg",
         "type": "image/jpeg",
-        "width": 768
+        "width": 960
       }
     ]
   },
@@ -271,6 +233,7 @@
     "width": 576,
     "height": 720,
     "poster": "media/process-poster.jpg",
+    "made": "e3a74860181a25a64955c59003c0b753e04868a127e60275504826b26c392753",
     "files": [
       {
         "src": "media/process.webm",
