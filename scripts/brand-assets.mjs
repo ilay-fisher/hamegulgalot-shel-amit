@@ -1,5 +1,5 @@
-// Makes the favicon (SVG and PNG), the apple-touch-icon and the 1200x630 social image in public/ from
-// the kit's ring mark, the colour tokens and the processed glove photograph. Run: node scripts/brand-assets.mjs
+// Makes the favicon (SVG and PNG) and the apple-touch-icon in public/ from the kit's ring mark and the
+// colour tokens. The social image is made by scripts/media.mjs. Run: node scripts/brand-assets.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
@@ -20,12 +20,5 @@ await sharp(Buffer.from(svg('0 0 24 24')), { density: 300 }).resize(32, 32).png(
 // iOS fills transparency with black, so this one has the cream ground and a margin.
 const touch = svg('-6 -6 36 36', `<rect x="-6" y="-6" width="36" height="36" fill="${ground}"/>`);
 await sharp(Buffer.from(touch), { density: 600 }).resize(180, 180).png().toFile('public/apple-touch-icon.png');
-
-// The held slice and the sliced log; no text on the picture.
-await sharp('public/media/glove-1440.jpg')
-  .extract({ left: 0, top: 260, width: 1440, height: 756 })
-  .resize(1200, 630)
-  .jpeg({ quality: 80, mozjpeg: true })
-  .toFile('public/og.jpg');
 
 process.stdout.write('brand-assets: written to public/\n');

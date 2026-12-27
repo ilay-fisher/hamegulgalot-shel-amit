@@ -157,7 +157,7 @@ describe.each([
       `property="og:image" content="${image}"`,
       'property="og:image:width" content="1200"',
       'property="og:image:height" content="630"',
-      `property="og:image:alt" content="${copy.alts.glove}"`,
+      `property="og:image:alt" content="${copy.alts.slice}"`,
       'property="og:locale" content="he_IL"',
       'name="twitter:card" content="summary_large_image"',
       `name="twitter:title" content="${copy.meta.title}"`,

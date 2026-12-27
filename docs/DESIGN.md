@@ -50,7 +50,7 @@ all of it off. Moments dealt for WS2: `picture-develops` (film) and `photo-chapt
 - WS1: `src/sections/Hero/HeroVisual.tsx` (mount for the roll; the photo stays as fallback).
 - WS2: `src/sections/Process`, `Coffee`. WS3: `Trust`, `Boxes`, `Closing`.
 - `src/lib/lazyModule.ts` and `src/lib/arbiter.ts` for heavy code and the one-loud-motion rule.
-- Unused processed media for them: `glove`, `process` video, `coffee-*`, `boxes-*`, `box-top*`.
+- Unused processed media for them: `process` video, `coffee-*`, `rolls*`, `box`.
 
 ## Checks that cannot pass on this page
 The taste gate and consistency checks have no right-to-left handling (no mention of `rtl` in their

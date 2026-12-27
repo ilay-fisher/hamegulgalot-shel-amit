@@ -1,6 +1,6 @@
 /**
  * The trust statement (R3, R7 §3): the lead and three promises of docs/COPY.md §3 set as the page's
- * type moment on the dark ground, beside the glove picture (D18). Nothing here may look like a
+ * type moment on the dark ground, beside the slice picture (D33). Nothing here may look like a
  * certificate (D16): no badge, icon, logo or supervising body.
  */
 import { Photo } from '../../components/Photo/Photo';
@@ -27,7 +27,7 @@ export function Trust() {
           </ul>
         </div>
         <Reveal className="trust__picture">
-          <Photo id="glove" sizes="(min-width: 1024px) 628px, 100vw" />
+          <Photo id="slice" sizes="(min-width: 1024px) 628px, 100vw" />
         </Reveal>
       </div>
     </section>

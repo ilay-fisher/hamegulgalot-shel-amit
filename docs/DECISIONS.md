@@ -220,8 +220,22 @@ Verification of PR 1 failed twice on "keyboard after anchor navigation" and on "
 
 ## D35 — Suez One for the name and the headings (owner's answer, 2026-12-27)
 **Owner's words:** "also change the font", and, from a trial of the real page in four fonts: "Suez One".
-**Choice:** Suez One replaces Frank Ruhl Libre wherever the display font is used (the name, the headings, the kashrut lines, the phone number). Assistant stays for the running text, the buttons and the menu. This replaces the heading font of D14 and D18; the rest of both decisions stays.
+**Choice:** Suez One replaces Frank Ruhl Libre wherever the display font is used (the name, the headings, the kashrut lines). Assistant stays for the running text, the buttons and the menu, and it also sets the phone number: the zero of Suez One is short and round, so 055 reads like "o55". This replaces the heading font of D14 and D18; the rest of both decisions stays.
 - Suez One has one weight, 400. The browser may not thicken it artificially, so every use of the display font asks for 400.
 - The font is self-hosted from `@fontsource/suez-one` (licence OFL-1.1), like the others.
 **Alternatives shown:** Fredoka (rounder, more childish), Secular One (plainer), Rubik (common, and it would also change the running text).
 **Why:** It is the owner's choice. The letters are thick and warm, like a bakery sign, and stay readable on the dark section.
+
+## D36 — Each roll is cut out on its own, with caramel between the rolls (2026-12-27)
+**Choice:** In the pictures `rolls` and `rolls-2` every roll keeps its own outline and the caramel ground, with a soft shadow, shows between them. The dark fill between the rolls that D34's first version used is removed. The arrangement of the rolls stays as photographed. This refines D34.
+**Alternatives:** A softer dark fill (it still reads as something the rolls lie on); keeping what lies between the rolls in the photo (the lower layer and the plastic, which look dirty when they are cut out).
+**Why:** The verification of PR 10 at 1ee214c found that the dark fill has nearly the colour of the dough, so it looks like a slab of chocolate that does not exist. A trial with separate rolls has no slab, no bridges between the rolls and shows the product more clearly.
+**Accepted as they are:** the cream stripe that reaches the edge at the upper tip of the slice (a finger covers that spot in the photo, and nothing may be painted), the slight softness of the box at high zoom, and the reflections on its lid.
+
+## D37 — The clear box picture is accepted with its limits (2026-12-27)
+**Situation:** PR 10 failed two verification rounds on the picture `box` only. The final round (5798dbf) named two points: a dark, mottled band above the rim, where the side wall of the box shows a dark table behind it, and flat caramel areas where the wood seen through the clear plastic was replaced. Everything else passed.
+**Choice:** PR 10 is merged. What is seen through clear plastic counts as background, so replacing it with the caramel ground is allowed. D34's "nothing drawn or painted" protects the product: rolls, filling, sticker and the box itself. The dark band stays.
+**Alternatives:** A third round (the rule is to stop after two, and the source photo limits the result); no box picture (the text beside it speaks of the closed clear box with its sticker).
+**Why:** The live alternative on `main` still showed the gloves and the tiles. The owner has seen the picture and was told that it is the weakest one.
+**What would improve it:** a new photo of a closed box from above, in daylight, on a plain surface, with nothing cut off. The owner was asked for it as an option.
+**Also accepted:** the small roll pictures on short desktop screens, and the recovery limits of the media script (the published files are in git).

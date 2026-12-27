@@ -10,6 +10,8 @@ export interface MediaEntry {
   width: number;
   height: number;
   poster?: string;
+  /** Key of the video's source and settings; see scripts/media/output.mjs. */
+  made?: string;
   files: { src: string; type: string; width: number }[];
 }
 

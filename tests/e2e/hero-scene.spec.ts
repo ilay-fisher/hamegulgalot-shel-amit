@@ -136,7 +136,7 @@ test('@gl-heavy falls back to the still when the context is lost, with no consol
     c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext(),
   );
   await expect(visual(page)).toHaveAttribute('data-hero-visual', 'still');
-  await expect(visual(page).getByRole('img', { name: copy.alts.singleBox })).toBeVisible();
+  await expect(visual(page).getByRole('img', { name: copy.alts.rolls })).toBeVisible();
   await expect(page.locator('section.hero canvas')).toHaveCount(0);
   await expect(page.locator('section.hero button')).toHaveCount(0);
   await page.waitForTimeout(500);
@@ -177,7 +177,7 @@ test('@gl-heavy shows the still, with no button and no flood, when the shaders d
   page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
   await page.goto('./');
   await expect(visual(page)).toHaveAttribute('data-hero-visual', 'still', { timeout: 30_000 });
-  await expect(visual(page).getByRole('img', { name: copy.alts.singleBox })).toBeVisible();
+  await expect(visual(page).getByRole('img', { name: copy.alts.rolls })).toBeVisible();
   await expect(page.locator('section.hero canvas')).toHaveCount(0);
   await expect(page.locator('section.hero button')).toHaveCount(0);
   await page.waitForTimeout(1000);
