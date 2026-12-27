@@ -2,7 +2,9 @@
 // Stylesheets first, in cascade order: the kit, fonts, tokens, project rules, then each component's own.
 import './styles/kit.css';
 import '@fontsource-variable/assistant';
-import '@fontsource-variable/frank-ruhl-libre';
+// The display face (D35), only the two subsets the page's characters need.
+import '@fontsource/suez-one/hebrew-400.css';
+import '@fontsource/suez-one/latin-400.css';
 import './styles/tokens.css';
 import './styles/global.css';
 import { StrictMode } from 'react';

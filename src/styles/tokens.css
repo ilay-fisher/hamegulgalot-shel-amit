@@ -4,6 +4,20 @@
  * sizes (--t-*) and radii (--r-*, set by <html data-radius="soft">). Springs and durations are ported
  * from ilay-fisher-portfolio src/styles/tokens.css and generated from src/lib/spring.ts.
  */
+/* Holds the display text's place until Suez One arrives: a local bold serif widened by 109.2% (Suez
+   One's width over Times New Roman Bold's, on this page's headings) with Suez One's ascent (0.99em)
+   and descent (0.32em), so the swap moves nothing. */
+@font-face {
+  font-family: 'Suez One Fallback';
+  src:
+    local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'),
+    local('LiberationSerif-Bold');
+  size-adjust: 109.2%;
+  ascent-override: 90.7%;
+  descent-override: 29.3%;
+  line-gap-override: 0%;
+}
+
 :root {
   color-scheme: light;
 
@@ -26,9 +40,10 @@
   --p-inv-action-ink: #29251e;
 
   /* type: Hebrew-capable, self-hosted. Hebrew takes no negative tracking. */
-  --font-display: 'Frank Ruhl Libre Variable', serif;
+  --font-display: 'Suez One', 'Suez One Fallback', serif;
   --font-text: 'Assistant Variable', sans-serif;
-  --display-weight: 500;
+  /* Suez One has one weight; anything heavier would be thickened by the browser (D35). */
+  --display-weight: 400;
   --display-tracking: 0em;
   --display-tracking-xl: 0em;
   --ly-scale: 1;

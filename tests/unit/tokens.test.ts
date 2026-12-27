@@ -56,3 +56,17 @@ describe('lead size', () => {
     }
   });
 });
+
+describe('display font (D35)', () => {
+  it('is Suez One at its only weight, with a sized serif fallback', () => {
+    expect(token('--font-display')).toBe("'Suez One', 'Suez One Fallback', serif");
+    expect(token('--display-weight')).toBe('400');
+  });
+
+  it('leaves no trace of the old display face', () => {
+    for (const file of ['package.json', 'src/main.tsx', 'src/notFound.tsx', 'src/styles/tokens.css']) {
+      const source = readFileSync(join(process.cwd(), file), 'utf8');
+      expect(source, file).not.toMatch(/frank[- ]?ruhl/i);
+    }
+  });
+});
