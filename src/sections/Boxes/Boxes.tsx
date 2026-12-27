@@ -36,8 +36,8 @@ export function Boxes() {
             {after}
           </p>
         </div>
-        {/* The frames crop the 4:3 pictures, so they draw wider than the frame: `sizes` says how wide. */}
-        <Frame id="rolls-2" sizes="(min-width: 900px) 70vw, (min-width: 640px) 100vw, 135vw" className="boxes__rolls" />
+        {/* A frame may be squarer than its 4:3 picture, which then draws wider than it: `sizes` says so. */}
+        <Frame id="rolls-2" sizes="(min-width: 900px) 65vw, 100vw" className="boxes__rolls" />
         <Frame id="box" sizes="(min-width: 900px) 50vw, 100vw" className="boxes__box" />
       </div>
     </section>

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { placedAlpha, placedMask } from '../../scripts/media/compose.mjs';
-import { rim } from '../../scripts/media/draw.mjs';
+import { draw, rim } from '../../scripts/media/draw.mjs';
 import { OUTLINES } from '../../scripts/media/outlines.mjs';
 import { swapInto, videoKey } from '../../scripts/media/output.mjs';
 import { PICTURES } from '../../scripts/media/pictures.mjs';
@@ -121,6 +121,23 @@ async function split(file: string, id: keyof typeof PICTURES) {
 }
 
 const median = (v: number[]) => v.sort((x, y) => x - y)[v.length >> 1]!;
+/** The median of the lit cream inside the rolls, or on the whole cut-out where none are outlined. */
+async function cream(id: (typeof NEW)[number]) {
+  const spec = PICTURES[id];
+  const [width, height] = spec.canvas;
+  const { rolls, product } = OUTLINES[id];
+  const inside = await placedMask(spec, await draw(rolls ?? product!, spec.size, 0.7));
+  const sticker = OUTLINES[id].sticker;
+  const covered = sticker ? await placedMask(spec, await draw([sticker], spec.size, 0.7)) : null;
+  const data = await sharp(join(root, 'public', largestJpeg(id))).resize(width, height).removeAlpha().raw().toBuffer();
+  const lit: number[][] = [[], [], []];
+  inside.forEach((m, i) => {
+    if (m < 255 || covered?.[i]) return;
+    if (luma(data[i * 3]!, data[i * 3 + 1]!, data[i * 3 + 2]!) > 170) lit.forEach((v, c) => v.push(data[i * 3 + c]!));
+  });
+  return lit.map(median);
+}
+
 /** Not caramel or its shadow: black, or as grey or cold as plastic, tile or grout. */
 const strays = (ground: number[][]) =>
   ground.filter(([r, g, b]) => luma(r!, g!, b!) < 70 || r! - b! < 30).length;
@@ -159,8 +176,9 @@ describe('the caramel ground (D34)', () => {
     const [dr, dg, db] = channels(20, 80);
     expect(dr! - db!, 'chocolate is brown').toBeGreaterThanOrEqual(8);
     expect(dr! - dg!).toBeGreaterThanOrEqual(5);
-    // Warm ivory: red clearly above green and green above blue, never grey-green.
-    const [cr, cg, cb] = channels(170, 256);
+    // Warm ivory: red clearly above green and green above blue, never grey-green. Measured on the
+    // rolls themselves: a box's clear plastic is not cream.
+    const [cr, cg, cb] = await cream(id);
     expect(cr, 'cream is lit').toBeGreaterThanOrEqual(236);
     expect(cr! - cg!).toBeGreaterThanOrEqual(14);
     expect(cr! - cg!).toBeLessThanOrEqual(30);

@@ -3,7 +3,7 @@
  * drawn or generated: product pixels come from the original and are only toned and sharpened. The
  * steps, the same for every picture and free of randomness but for a seeded grain:
  *  1. balance: the measured cream and chocolate are mapped onto one shared pair;
- *  2. one white balance: each pixel is drawn towards the hue between that pair at its own lightness;
+ *  2. a cool (blue or green) cast is taken out; warmer pixels stay as they are;
  *  3. the gaps between rolls are put in shadow; wood seen through a clear box takes the ground's tone;
  *  4. a light unsharp mask; then the cut-out is placed on the ground with one soft shadow.
  */
@@ -14,20 +14,19 @@ import { MASKS } from './pictures.mjs';
 
 /** The ground: caramel, lit softly from a little above the middle. */
 const GROUND = { near: [226, 190, 146], far: [186, 140, 96] };
-/** The colours every picture's cream and chocolate are brought to. */
-const CREAM = [227, 202, 161];
-const CHOCOLATE = [57, 37, 29];
-const BALANCE = 0.85;
+/** The colours every picture's cream and chocolate are brought to: warm ivory and dark brown. */
+const CREAM = [241, 221, 186];
+const CHOCOLATE = [46, 28, 20];
+/** The coolest a warm light leaves a pixel: green against red, blue against green; dark and lit. */
+const WARMEST = { dark: [0.82, 0.86], lit: [0.925, 0.855] };
 /** Where the soft toe and shoulder begin: no crushed black, no clipped white. */
 const TOE = 40;
-const SHOULDER = 222;
-/** How far dark and light pixels are drawn towards the shared hue. */
-const UNIFY = { dark: 0.85, light: 0.6 };
+const SHOULDER = 232;
 /** Clear plastic over a wooden table: the tone the wood takes, that of the ground behind it. */
 const BEHIND = [202, 161, 116];
 const SHARPEN = { sigma: 1, m1: 0.3, m2: 0.9 };
 /** The shadow in the gaps between rolls. */
-const GAP = [44, 28, 20];
+const GAP = [52, 34, 24];
 /** One light for all pictures: a contact shadow and a wide soft one, both down and to the right. */
 const SHADOWS = [
   { dx: 5, dy: 9, blur: 8, opacity: 0.45 },
@@ -57,33 +56,50 @@ function balance(rgb, cream, chocolate) {
   const curves = [0, 1, 2].map((c) =>
     Uint8Array.from({ length: 256 }, (_, v) => {
       const mapped = ((v - chocolate[c]) * (CREAM[c] - CHOCOLATE[c])) / (cream[c] - chocolate[c]) + CHOCOLATE[c];
-      const out = v + (mapped - v) * BALANCE;
-      if (out < TOE) return lift(out);
-      return clamp(out > SHOULDER ? SHOULDER + (255 - SHOULDER) * (1 - Math.exp(-(out - SHOULDER) / (255 - SHOULDER))) : out);
+      if (mapped < TOE) return lift(mapped);
+      const room = 255 - SHOULDER;
+      return clamp(mapped > SHOULDER ? SHOULDER + room * (1 - Math.exp(-(mapped - SHOULDER) / room)) : mapped);
     }),
   );
   for (let i = 0; i < rgb.length; i++) rgb[i] = curves[i % 3][rgb[i]];
 }
 
-/** The hue between chocolate and cream (towards white above it) at one lightness. */
-function shared(light) {
-  const dark = luma(...CHOCOLATE);
-  const pale = luma(...CREAM);
-  if (light <= dark) return CHOCOLATE.map((v) => (v * light) / dark);
-  if (light <= pale) return CHOCOLATE.map((v, c) => v + ((CREAM[c] - v) * (light - dark)) / (pale - dark));
-  return CREAM.map((v) => v + ((255 - v) * (light - pale)) / (255 - pale));
-}
-
-/** One white balance: no blue chocolate, no pink or yellow cream. The sticker keeps its own colour. */
-function unify(rgb, sticker) {
+/**
+ * Takes out a cool cast only: where green or blue stand higher than a warm light leaves them, they
+ * are lowered. Warmer pixels are not touched, so the variation inside a roll stays. The sticker keeps
+ * its own white.
+ */
+function warm(rgb, sticker) {
   for (let i = 0; i < rgb.length / 3; i++) {
     const [r, g, b] = [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]];
-    const light = luma(r, g, b);
-    const weight = (UNIFY.dark + (UNIFY.light - UNIFY.dark) * smooth(light, 60, 160)) * (1 - (sticker?.[i] ?? 0) / 255);
-    shared(light).forEach((want, c) => {
-      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (want - rgb[i * 3 + c]) * weight);
-    });
+    const t = smooth(luma(r, g, b), 60, 170);
+    const [toRed, toGreen] = [0, 1].map((k) => WARMEST.dark[k] + (WARMEST.lit[k] - WARMEST.dark[k]) * t);
+    const keep = (sticker?.[i] ?? 0) / 255;
+    const green = Math.min(g, r * toRed);
+    const blue = Math.min(b, green * toGreen);
+    rgb[i * 3 + 1] = clamp(green + (g - green) * keep);
+    rgb[i * 3 + 2] = clamp(blue + (b - blue) * keep);
   }
+}
+
+/** The white of the sticker's paper. */
+const PAPER = [242, 241, 236];
+
+/** The sticker is printed paper: it takes the photograph's own colours, levelled so it reads white. */
+function paper(rgb, original, sticker) {
+  const lit = [0, 1, 2].map((c) => {
+    const values = [];
+    sticker.forEach((m, i) => {
+      if (m === 255 && luma(original[i * 3], original[i * 3 + 1], original[i * 3 + 2]) > 130) values.push(original[i * 3 + c]);
+    });
+    return values.sort((a, b) => a - b)[values.length >> 1];
+  });
+  sticker.forEach((m, i) => {
+    for (let c = 0; c < 3; c++) {
+      const v = Math.min(250, (original[i * 3 + c] * PAPER[c]) / lit[c]);
+      rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (v - rgb[i * 3 + c]) * (m / 255));
+    }
+  });
 }
 
 /**
@@ -93,7 +109,7 @@ function unify(rgb, sticker) {
 function shade(rgb, gap) {
   gap.forEach((m, i) => {
     for (let c = 0; c < 3; c++) {
-      const soft = GAP[c] + (rgb[i * 3 + c] - GAP[c]) * 0.6;
+      const soft = GAP[c] + (rgb[i * 3 + c] - GAP[c]) * 0.45;
       rgb[i * 3 + c] = clamp(rgb[i * 3 + c] + (soft - rgb[i * 3 + c]) * (m / 255));
     }
   });
@@ -203,6 +219,14 @@ export async function placedAlpha(spec) {
   return (await place(spec, null, await readMask(spec.mask))).alpha;
 }
 
+/** A mask in original pixels, carried to the canvas exactly as the picture's cut-out is. */
+export async function placedMask(spec, mask) {
+  const rgb = Buffer.alloc(mask.length * 3);
+  mask.forEach((v, i) => rgb.fill(v, i * 3, i * 3 + 3));
+  const placed = await place(spec, rgb, await readMask(spec.mask));
+  return Buffer.from(placed.rgb.filter((_, i) => i % 3 === 0));
+}
+
 /** The ground: a radial fall of caramel with a fine fixed grain against banding. */
 function ground(width, height) {
   const out = Buffer.alloc(width * height * 3);
@@ -257,7 +281,8 @@ export async function compose(id, spec, originalPath) {
   );
   defringe(rgb, alpha, width);
   balance(rgb, spec.cream, spec.chocolate);
-  unify(rgb, sticker);
+  warm(rgb, sticker);
+  if (sticker) paper(rgb, original, sticker);
   if (gap) shade(rgb, gap);
   if (through) await seeThrough(rgb, original, through, width, height);
   const sharpened = await raw(rgb, width, height, 3).sharpen(SHARPEN).raw().toBuffer();

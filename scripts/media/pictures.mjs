@@ -23,7 +23,7 @@ export const PICTURES = {
   og: { ...SLICE, canvas: [1200, 630], rotate: 80, fit: 0.78 },
   rolls: { ...PHOTO, mask: 'rolls', from: 'photo-07.jpeg', canvas: [768, 880], fit: 0.86, cream: [202, 179, 152], chocolate: [61, 48, 47] },
   // Frames from 1:1 to 16:9 crop this one: the rolls keep to the middle of it.
-  'rolls-2': { ...PHOTO, mask: 'rolls-2', from: 'photo-04.jpeg', canvas: [960, 720], fit: 0.74, cream: [220, 194, 162], chocolate: [71, 57, 55] },
+  'rolls-2': { ...PHOTO, mask: 'rolls-2', from: 'photo-04.jpeg', canvas: [960, 720], fit: 0.86, cream: [220, 194, 162], chocolate: [71, 57, 55] },
   // Turned so that the sticker reads upright; the edge the photograph cuts lies on the lower edge.
-  box: { ...PHOTO, mask: 'box', from: 'photo-10.jpeg', canvas: [960, 720], rotate: 180, fit: 0.72, anchor: 'bottom', cream: [205, 185, 142], chocolate: [38, 34, 30] },
+  box: { ...PHOTO, mask: 'box', from: 'photo-10.jpeg', canvas: [960, 720], rotate: 180, fit: 0.94, anchor: 'bottom', cream: [182, 166, 133], chocolate: [50, 42, 30] },
 };
