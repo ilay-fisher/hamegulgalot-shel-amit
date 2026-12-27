@@ -18,8 +18,8 @@ and the cocoa ink matches the chocolate.
 | `--p-inv-bg` / `--p-inv-ink` | `#29251e` / `#f4efe5` | footer |
 
 ## Type
-Suez One (display: the name, the headings, the kashrut lines, the phone number; D35) and Assistant
-(text, buttons, menu), both self-hosted. The dealt pairings (Instrument, Bricolage, Mona) have no
+Suez One (display: the name, the headings, the kashrut lines; D35) and Assistant (text, buttons,
+menu, and the phone number, because Suez One's figures are old-style), both self-hosted. The dealt pairings (Instrument, Bricolage, Mona) have no
 Hebrew glyphs. Suez One has one weight, so display text is always 400, and only its Hebrew and Latin
 subsets load. While it loads, `Suez One Fallback` (a local bold serif with matched width, ascent and
 descent) holds its place. Hebrew takes no negative tracking. Sizes come from the kit's `--t-*` scale.
