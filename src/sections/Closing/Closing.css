@@ -16,7 +16,8 @@ main > section#closing {
 /* On the h1's scale: large, and never above the page's name. */
 #closing h2 { font-size: var(--ly-h1); line-height: 1.1; }
 #closing .closing__text { font-size: var(--lead-size); line-height: 1.4; max-width: 44ch; text-wrap: balance; }
-#closing .btn--wide { margin-block-start: var(--s-6); }
+/* A button, so it speaks in the text face (D35); the kit sets the big one in the display face. */
+#closing .btn--wide { margin-block-start: var(--s-6); font-family: var(--font-text); font-weight: 500; }
 #closing .closing__phone {
   font-family: var(--font-display);
   font-size: var(--t-h3);

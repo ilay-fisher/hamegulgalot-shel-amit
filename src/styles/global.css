@@ -39,7 +39,13 @@ main:focus-visible { outline: 2px solid var(--p-accent); outline-offset: -4px; }
   gap: var(--s-4);
 }
 .site-nav .nav__links { display: flex; justify-content: flex-start; }
-.site-nav .nav__logo { min-height: 44px; }
+/* The kit gives the name its own weight and negative tracking; Suez One has only 400 and Hebrew takes
+   no negative tracking. */
+.site-nav .nav__logo {
+  min-height: 44px;
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+}
 .site-nav .nav__logo--narrow { display: none; }
 .site-nav .nav__actions { display: flex; justify-self: end; }
 .site-nav .nav__link { align-self: center; height: 44px; }
