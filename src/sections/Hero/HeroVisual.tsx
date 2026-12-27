@@ -1,7 +1,8 @@
 /**
  * The hero's picture (DECISIONS D2, D18, D19): the WebGL roll, or the still of the rolls under reduced
  * motion, without WebGL2 and whenever the scene fails to load, start, link or keep its context. The scene is a lazy chunk; this component links it
- * to the scroll and owns the pause button, which appears with the drawn slice. The box has the same
+ * to the scroll and owns the pause button, which joins the tab order with the drawn slice and shows only
+ * under keyboard focus (D39). The box has the same
  * size in every state and rests quietly while the scene loads, so nothing shifts or swaps.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
