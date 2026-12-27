@@ -44,11 +44,11 @@ main > section#boxes { height: auto; min-height: 0; }
     grid-template-areas: 'head head' 'rolls box';
   }
 }
-/* A desktop: the words and the box in the start column, the larger rolls beside them. The rolls
+/* A desktop: the words and the box in the start column, the rolls beside them on the half line the page's splits share. The rolls
    frame takes the height of that column, on equal edges; its picture has ground to spare. */
 @media (min-width: 900px) {
   #boxes .boxes {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: 'head rolls' 'box rolls';
     grid-template-rows: auto auto;
   }
