@@ -1,13 +1,15 @@
 /** WS3 (R1, R3, R4, R7, R8): Trust, Boxes and Closing on the production build. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { placedAlpha } from '../../scripts/media/compose.mjs';
+import { PICTURES as PLACED } from '../../scripts/media/pictures.mjs';
 import { copy } from '../../src/content/copy';
 import { expectScrolledTo, WHATSAPP_HREF } from './helpers';
 
 const IDS = ['trust', 'boxes', 'closing'] as const;
 const PICTURES = {
   trust: [copy.alts.slice],
-  boxes: [copy.alts.boxes, copy.alts.boxes, copy.alts.singleBox],
+  boxes: [copy.alts.rolls, copy.alts.singleBox],
   closing: [],
 } as const;
 const TRUST_LINK = copy.nav.links[1].label;
@@ -469,48 +471,86 @@ for (const [width, height] of [
   });
 }
 
-test('keeps the top of the boxes-1 crop, where the top tub is, between 640 and 899px', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open(page);
-  for (const width of [640, 768, 899]) {
-    await page.setViewportSize({ width, height: 900 });
+for (const [width, height] of [
+  [320, 640],
+  [390, 844],
+  [640, 900],
+  [768, 1024],
+  [899, 900],
+  [844, 390],
+  [932, 430],
+  [900, 600],
+  [900, 1000],
+  [1024, 600],
+  [1280, 600],
+  [1366, 657],
+  [1366, 768],
+  [1440, 900],
+  [1920, 960],
+] as const) {
+  test(`cuts neither the rolls nor the box in their frames at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await open(page);
     await walk(page);
-    // In the 768x1024 original the top tub runs from y=20 to y=520; report what the frame shows.
-    const shown = await page.locator('#boxes .boxes__tall img').evaluate((el: HTMLImageElement) => {
-      const box = el.getBoundingClientRect();
-      const scale = Math.max(box.width / el.naturalWidth, box.height / el.naturalHeight);
-      const position = parseFloat(getComputedStyle(el).objectPosition.split(' ')[1]!) / 100;
-      const hidden = el.naturalHeight * scale - box.height;
-      const from = (hidden * position) / scale;
-      const unit = 1024 / el.naturalHeight;
-      return { from: from * unit, to: (from + box.height / scale) * unit };
-    });
-    expect(shown.from, `${width}px`).toBeLessThanOrEqual(20);
-    expect(shown.to, `${width}px`).toBeGreaterThanOrEqual(520);
-  }
-});
+    for (const [id, selector] of [
+      ['rolls-2', '#boxes .boxes__rolls img'],
+      ['box', '#boxes .boxes__box img'],
+    ] as const) {
+      const spec = PLACED[id];
+      const alpha = await placedAlpha(spec);
+      const [cw, ch] = spec.canvas;
+      // The product's bounds on the canvas, as fractions of it.
+      const bounds = { left: 1, top: 1, right: 0, bottom: 0 };
+      alpha.forEach((a, i) => {
+        if (a < 128) return;
+        const x = i % cw;
+        const y = (i - x) / cw;
+        bounds.left = Math.min(bounds.left, x / cw);
+        bounds.right = Math.max(bounds.right, (x + 1) / cw);
+        bounds.top = Math.min(bounds.top, y / ch);
+        bounds.bottom = Math.max(bounds.bottom, (y + 1) / ch);
+      });
+      // What object-fit: cover shows of the picture, as the same fractions.
+      const shown = await page.locator(selector).evaluate((el: HTMLImageElement) => {
+        const box = { width: el.offsetWidth, height: el.offsetHeight };
+        const scale = Math.max(box.width / el.naturalWidth, box.height / el.naturalHeight);
+        const [px, py] = getComputedStyle(el)
+          .objectPosition.split(' ')
+          .map((v) => parseFloat(v) / 100);
+        const w = el.naturalWidth * scale;
+        const h = el.naturalHeight * scale;
+        const left = ((w - box.width) * px!) / w;
+        const top = ((h - box.height) * py!) / h;
+        return { left, top, right: left + box.width / w, bottom: top + box.height / h };
+      });
+      expect(shown.left, `${id} left`).toBeLessThanOrEqual(bounds.left + 0.005);
+      expect(shown.top, `${id} top`).toBeLessThanOrEqual(bounds.top + 0.005);
+      expect(shown.right, `${id} right`).toBeGreaterThanOrEqual(bounds.right - 0.005);
+      expect(shown.bottom, `${id} bottom`).toBeGreaterThanOrEqual(bounds.bottom - 0.005);
+    }
+  });
+}
 
-test('keeps the two near stacks of boxes-2 whole in its square crop, between 640 and 899px', async ({
+test('lines the box pictures up on equal edges on a desktop and a landscape phone', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
-  for (const width of [640, 768, 899]) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const [width, height] of [
+    [1440, 900],
+    [1366, 768],
+    [1280, 600],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     await walk(page);
-    // In the 768x1024 picture the two near stacks run from y=160 to y=905 (D33).
-    const shown = await page.locator('#boxes .boxes__small-a img').evaluate((el: HTMLImageElement) => {
-      const box = el.getBoundingClientRect();
-      const scale = Math.max(box.width / el.naturalWidth, box.height / el.naturalHeight);
-      const position = parseFloat(getComputedStyle(el).objectPosition.split(' ')[1]!) / 100;
-      const from = ((el.naturalHeight * scale - box.height) * position) / scale;
-      const unit = 1024 / el.naturalHeight;
-      return { from: from * unit, to: (from + box.height / scale) * unit };
-    });
-    expect(shown.from, `${width}px`).toBeLessThanOrEqual(160);
-    expect(shown.to, `${width}px`).toBeGreaterThanOrEqual(905);
+    const [rolls, box] = await page
+      .locator('#boxes .boxes__frame')
+      .evaluateAll((frames) => frames.map((f) => f.getBoundingClientRect().bottom));
+    expect(Math.abs(rolls! - box!), `${width}x${height}`).toBeLessThanOrEqual(1);
   }
 });
 

@@ -36,7 +36,7 @@ const noWebGL = (page: Page) =>
 async function expectStill(page: Page) {
   const visual = page.locator('[data-hero-visual]');
   await expect(visual).toHaveAttribute('data-hero-visual', 'still');
-  const img = visual.getByRole('img', { name: copy.alts.singleBox });
+  const img = visual.getByRole('img', { name: copy.alts.rolls });
   await expect(img).toBeVisible();
   await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('section.hero canvas')).toHaveCount(0);
