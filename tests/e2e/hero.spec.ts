@@ -239,7 +239,7 @@ test('has no horizontal overflow from 1440 down to 320', async ({ page }) => {
 });
 
 test('shows the still, with a warning and no unhandled error, when making the scene throws', async ({ page }) => {
-  // The textures need a 2d canvas: this makes scene creation itself throw.
+  // The contact shadow needs a 2d canvas: this makes scene creation itself throw.
   await page.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, attrs?: unknown) {

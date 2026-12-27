@@ -57,9 +57,9 @@ describe('public/media/manifest.json', () => {
 
   it('names the rolls without a box, and the single box, by what they show', () => {
     for (const id of ['rolls', 'rolls-2']) {
-      expect(manifest[id]?.alt, id).toBe('מגולגלות שוקולד פרוסות עם ספירלה של קרם קינדר');
+      expect(manifest[id]?.alt, id).toBe('פרוסות מגולגלת שוקולד עם ספירלות של קרם קינדר');
     }
-    expect(manifest.box?.alt).toBe('מגולגלות מסודרות בקופסה שקופה');
+    expect(manifest.box?.alt).toBe('פרוסות מגולגלת בקופסה שקופה עם מדבקת Hand Made');
   });
 
   it.each(Object.entries(manifest))('%s: files exist, source is input/, alt is copy', (_id, e) => {
@@ -485,5 +485,64 @@ describe('the making-of files, which D34 leaves alone', () => {
   ])('%s is unchanged byte for byte', (file, sha) => {
     const bytes = readFileSync(join(root, 'public/media', file));
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha);
+  });
+});
+
+/** D39: the two textures of the 3D roll, cut from the owner's photographs. */
+describe('the textures of the 3D roll', () => {
+  const file = (name: string) => join(root, 'public/media', `roll-${name}.webp`);
+  const read = async (name: string) =>
+    sharp(file(name)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+
+  it('are small WebP files without EXIF', async () => {
+    let bytes = 0;
+    for (const name of ['face', 'crust']) {
+      const meta = await sharp(file(name)).metadata();
+      expect(meta.format, name).toBe('webp');
+      expect(meta.exif, name).toBeUndefined();
+      expect(meta.xmp, name).toBeUndefined();
+      bytes += statSync(file(name)).size;
+    }
+    expect(bytes).toBeLessThan(110_000);
+  });
+
+  it('has a long flat cut face with dough bled to every edge', async () => {
+    const { data, info } = await read('face');
+    expect(info.width / info.height).toBeGreaterThan(2.8);
+    const { width, height } = info;
+    const border: number[] = [];
+    for (let x = 0; x < width; x++) border.push(x, (height - 1) * width + x);
+    for (let y = 0; y < height; y++) border.push(y * width, y * width + width - 1);
+    // Near black-brown all round: no caramel ground, wood, glove glint or cream.
+    for (const i of border) {
+      expect(luma(data[i * 3]!, data[i * 3 + 1]!, data[i * 3 + 2]!), `pixel ${i}`).toBeLessThan(85);
+    }
+  });
+
+  it('is lit evenly: the cream has one tone from end to end', async () => {
+    const { data, info } = await read('face');
+    const ends: number[][] = [[], [], []];
+    for (let i = 0; i < info.width * info.height; i++) {
+      const light = luma(data[i * 3]!, data[i * 3 + 1]!, data[i * 3 + 2]!);
+      if (light > 170) ends[Math.floor(((i % info.width) / info.width) * 3)]!.push(light);
+    }
+    const middle = ends.map(median);
+    expect(Math.max(...middle) - Math.min(...middle)).toBeLessThan(9);
+  });
+
+  it('has dark crust that wraps around without a seam', async () => {
+    const { data, info } = await read('crust');
+    const { width, height } = info;
+    const at = (x: number, y: number) => {
+      const i = (y * width + x) * 3;
+      return luma(data[i]!, data[i + 1]!, data[i + 2]!);
+    };
+    const step = (a: number, b: number) =>
+      Array.from({ length: height }, (_, y) => Math.abs(at(a, y) - at(b, y))).reduce((n, v) => n + v, 0) / height;
+    const usual = Array.from({ length: width - 1 }, (_, x) => step(x, x + 1)).reduce((n, v) => n + v, 0) / (width - 1);
+    expect(step(width - 1, 0)).toBeLessThan(usual * 1.8);
+    let sum = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) sum += at(x, y);
+    expect(sum / (width * height)).toBeLessThan(55);
   });
 });

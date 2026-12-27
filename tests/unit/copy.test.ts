@@ -33,6 +33,20 @@ describe('copy.ts matches docs/COPY.md', () => {
     expect(copy.boxes.text).toContain(copy.boxes.latin);
   });
 
+  it('carries the corrections of the native Hebrew read (D40)', () => {
+    expect(copy.closing.cta).toBe('שלחו הודעה בוואטסאפ');
+    expect(copy.process.steps[1].text).toBe('מורחים את הקרם בשכבה אחידה, מקצה לקצה.');
+    expect(copy.process.steps[2].text).toBe('מהדקים לגליל ופורסים. בכל פרוסה מחכה ספירלה.');
+    expect(copy.boxes.text).toBe('בקופסה שקופה וסגורה, עם מדבקת Hand Made.');
+    expect(copy.nav.menuLabel).toBe('ניווט ראשי');
+    expect(copy.alts.coffee).toBe('שתי פרוסות מגולגלת על צלחת קטנה ליד כוס קפה');
+    expect(copy.alts.singleBox).toBe('פרוסות מגולגלת בקופסה שקופה עם מדבקת Hand Made');
+    expect(copy.alts.rolls).toBe('פרוסות מגולגלת שוקולד עם ספירלות של קרם קינדר');
+    for (const gone of ['לשלוח הודעה', 'מגלגלים לגליל', 'את הקרם ביד', 'ארוזות בקופסה', 'שתי מגולגלות על']) {
+      expect(md, gone).not.toContain(gone);
+    }
+  });
+
   it('uses the same title and description in index.html', () => {
     const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
     expect(html).toContain(`<title>${copy.meta.title}</title>`);
